@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../updates/presentation/widgets/update_settings_card.dart';
 import '../providers/goals_state_provider.dart';
 import '../providers/theme_mode_provider.dart';
 import '../widgets/category_badge.dart';
@@ -282,6 +283,8 @@ class InsightsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              const UpdateSettingsCard(),
               const SizedBox(height: 16),
               Card(
                 child: Padding(

@@ -2,11 +2,28 @@ import 'package:checkpoints/core/motion/checkpoints_arrow_widgets.dart';
 import 'package:checkpoints/core/motion/checkpoints_motion_painter.dart';
 import 'package:checkpoints/features/goals/presentation/providers/goals_di_providers.dart';
 import 'package:checkpoints/features/goals/presentation/screens/splash_screen.dart';
+import 'package:checkpoints/features/updates/domain/entities/app_release.dart';
+import 'package:checkpoints/features/updates/domain/entities/semantic_version.dart';
+import 'package:checkpoints/features/updates/domain/repositories/update_repository.dart';
+import 'package:checkpoints/features/updates/presentation/providers/update_providers.dart';
 import 'package:checkpoints/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeUpdateRepository implements UpdateRepository {
+  _FakeUpdateRepository(this.latest);
+
+  final AppRelease? latest;
+
+  @override
+  Future<SemanticVersion> getCurrentVersion() async =>
+      const SemanticVersion(major: 1, minor: 0, patch: 0);
+
+  @override
+  Future<AppRelease?> fetchLatestRelease() async => latest;
+}
 
 void main() {
   test('EaseInOutElasticCurve starts at 0, overshoots elastically, settles at 1',
@@ -16,12 +33,10 @@ void main() {
     expect(curve.transform(0.0), 0.0);
     expect(curve.transform(1.0), 1.0);
 
-    // Mid-entry smooth progress
     final mid = curve.transform(0.35);
     expect(mid, greaterThan(0.1));
     expect(mid, lessThan(0.88));
 
-    // Elastic arrival has genuine overshoot (> 1.0) before settling
     final samples = [
       for (var i = 65; i <= 98; i++) curve.transform(i / 100.0),
     ];
@@ -29,7 +44,7 @@ void main() {
   });
 
   testWidgets(
-      'Mandatory first-launch splash screen cannot be cut short and replays from Settings',
+      'Mandatory first-launch splash, update banner, goal flow, and Settings replay',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1.0;
@@ -39,10 +54,24 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
+    final fakeRelease = AppRelease(
+      tagName: 'v1.1.0',
+      version: const SemanticVersion(major: 1, minor: 1, patch: 0),
+      name: 'Checkpoints v1.1.0',
+      notes: 'Mejoras de rendimiento',
+      htmlUrl: 'https://github.com/karlosg3/checkpoints/releases/tag/v1.1.0',
+      apkDownloadUrl:
+          'https://github.com/karlosg3/checkpoints/releases/download/v1.1.0/checkpoints-v1.1.0-android.apk',
+      publishedAt: DateTime(2027, 2, 1),
+    );
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          updateRepositoryProvider.overrideWithValue(
+            _FakeUpdateRepository(fakeRelease),
+          ),
         ],
         child: const CheckpointsApp(),
       ),
@@ -63,9 +92,10 @@ void main() {
     expect(find.byType(CheckpointsSplashScreen), findsNothing);
     expect(prefs.getBool('checkpoints_first_splash_done_v1'), isTrue);
 
-    // Dashboard is now interactive
+    // Dashboard shows branding, update banner from GitHub Release, and Year Goal CTA
     expect(find.text('Checkpoints'), findsOneWidget);
     expect(find.text('2027'), findsOneWidget);
+    expect(find.text('Actualización v1.1.0 disponible'), findsOneWidget);
     expect(find.text('Definir Meta del Año'), findsOneWidget);
 
     // Open Year Goal creator
@@ -97,7 +127,7 @@ void main() {
     await tester.tap(find.text('Listo por ahora'));
     await tester.pumpAndSettle();
 
-    // Navigate to Logros tab, verify all 6 categories and replayable splash button
+    // Navigate to Logros tab, verify all 6 categories, Updates card, and replayable splash
     await tester.tap(find.text('Logros'));
     await tester.pumpAndSettle();
 
@@ -108,9 +138,24 @@ void main() {
     expect(find.text('Relaciones'), findsOneWidget);
     expect(find.text('Plenitud Psicológica'), findsOneWidget);
 
+    final scrollable = find.byType(Scrollable).last;
+    final updatesHeading = find.text('Actualizaciones');
+    await tester.scrollUntilVisible(
+      updatesHeading,
+      250,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(updatesHeading, findsOneWidget);
+    expect(find.text('Instalar v1.1.0'), findsOneWidget);
+
     // Replay splash from Settings
     final replayBtn = find.text('Ver animación de inicio (Splash)');
-    await tester.ensureVisible(replayBtn);
+    await tester.scrollUntilVisible(
+      replayBtn,
+      -200,
+      scrollable: scrollable,
+    );
     await tester.pumpAndSettle();
     await tester.tap(replayBtn);
     await tester.pump(const Duration(milliseconds: 300));

@@ -29,20 +29,34 @@ Una meta lograda no tiene por qué terminar ahí. En **Checkpoints**, cada logro
 - **Offline-first + Respaldo JSON:** Todo se guarda localmente en el dispositivo, con exportación e importación de respaldo en formato JSON.
 - **Tema adaptable:** Modo Oscuro, Claro o Automático según el sistema.
 - **Splash Screen obligatoria y sistema de movimiento:** Animación de entrada con la cinta y flecha del logo rodeando el círculo esmeralda central con curva `easeInOut` + `elasticOut` y salida hacia la esquina superior derecha (sin corte en primer inicio y repetible desde Ajustes), además de anillos orbitales de progreso, barras con punta de flecha, celebración animada y transiciones diagonales a `45°`.
+- **Verificador de actualizaciones (GitHub Releases):** Consulta automáticamente al inicio (y manualmente desde **Logros y Ajustes → Actualizaciones**) el último release publicado en `karlosg3/checkpoints`, compara SemVer contra la versión instalada y permite descargar el APK o abrir las notas del release.
+
+## Publicar una actualización (Workflow Manual)
+
+El repositorio incluye un workflow estrictamente **manual** (`workflow_dispatch`) en `.github/workflows/release.yml`:
+
+1. Ve a **GitHub → Actions → Publish Release (Manual) → Run workflow**.
+2. Ingresa la versión SemVer (por ejemplo `1.1.0`), notas opcionales y si deseas marcarlo como `draft` o `prerelease`.
+3. El workflow ejecuta `flutter analyze` y `flutter test`, actualiza `pubspec.yaml`, compila el **APK** y **AAB** de Android con `--build-name` / `--build-number`, genera checksums SHA-256 y publica el GitHub Release (`v1.1.0`) para que la app lo detecte automáticamente.
 
 ## Arquitectura (Clean Architecture + Riverpod)
 
 ```text
 lib/
 ├── core/
-│   ├── constants/        # Categorías base, meses 2027, íconos
+│   ├── constants/        # Categorías base, meses 2027, íconos, metadata GitHub
+│   ├── motion/           # Curva elástica, painters de flecha y transiciones 45°
 │   ├── theme/            # Tema oscuro y claro (Charcoal & Emerald)
 │   └── utils/            # Formateadores numéricos y de fechas
 └── features/
-    └── goals/
-        ├── domain/       # Dart puro: entidades, repositorio abstracto y casos de uso
-        ├── data/         # DTOs JSON, datasource local (SharedPreferences) y repositorio
-        └── presentation/ # Riverpod 3 (AsyncNotifier / Notifier), pantallas y widgets
+    ├── goals/
+    │   ├── domain/       # Dart puro: entidades, repositorio abstracto y casos de uso
+    │   ├── data/         # DTOs JSON, datasource local (SharedPreferences) y repositorio
+    │   └── presentation/ # Riverpod 3 (AsyncNotifier / Notifier), pantallas y widgets
+    └── updates/
+        ├── domain/       # SemVer, AppRelease, UpdateRepository y CheckForUpdatesUseCase
+        ├── data/         # GitHub Releases REST datasource y PackageInfo
+        └── presentation/ # Banner de actualización, diálogo de notas y tarjeta en Ajustes
 ```
 
 ## Cómo ejecutar

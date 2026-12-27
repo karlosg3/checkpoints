@@ -7,6 +7,11 @@ class AppConstants {
 
   static const String appName = 'Checkpoints';
   static const int targetYear = 2027;
+  static const String githubOwner = 'karlosg3';
+  static const String githubRepo = 'checkpoints';
+  static const String fallbackAppVersion = '1.0.0';
+  static const String githubReleasesUrl =
+      'https://github.com/$githubOwner/$githubRepo/releases';
 
   static const List<String> monthNames = [
     'Enero',

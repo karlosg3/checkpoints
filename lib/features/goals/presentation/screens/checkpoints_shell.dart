@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../updates/presentation/providers/update_providers.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
 import '../widgets/create_goal_sheet.dart';
@@ -18,6 +19,16 @@ class CheckpointsShell extends ConsumerStatefulWidget {
 
 class _CheckpointsShellState extends ConsumerState<CheckpointsShell> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(updateProvider.notifier).checkSilentlyOnce();
+      }
+    });
+  }
 
   void _goToTab(int index) {
     setState(() => _selectedIndex = index);
@@ -40,6 +51,10 @@ class _CheckpointsShellState extends ConsumerState<CheckpointsShell> {
 
   @override
   Widget build(BuildContext context) {
+    final hasUpdate = ref.watch(
+      updateProvider.select((s) => s.result?.hasUpdate ?? false),
+    );
+
     final screens = [
       DashboardScreen(onNavigateToTab: _goToTab),
       const MonthlyScreen(),
@@ -62,25 +77,31 @@ class _CheckpointsShellState extends ConsumerState<CheckpointsShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _goToTab,
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.flag_outlined),
             selectedIcon: Icon(Icons.flag_rounded),
             label: 'Inicio',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month_rounded),
             label: 'Meses',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.all_inclusive_outlined),
             selectedIcon: Icon(Icons.all_inclusive_rounded),
             label: 'Sin fecha',
           ),
           NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights_rounded),
+            icon: Badge(
+              isLabelVisible: hasUpdate,
+              child: const Icon(Icons.insights_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: hasUpdate,
+              child: const Icon(Icons.insights_rounded),
+            ),
             label: 'Logros',
           ),
         ],

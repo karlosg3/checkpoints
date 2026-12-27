@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/motion/checkpoints_page_route.dart';
+import '../../../updates/presentation/widgets/update_available_banner.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -96,6 +97,7 @@ class DashboardScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                const UpdateAvailableBanner(),
                 YearGoalHeroCard(
                   year: state.selectedYear,
                   goal: yearGoal,
