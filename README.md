@@ -25,7 +25,7 @@ Una meta lograda no tiene por qué terminar ahí. En **Checkpoints**, cada logro
   - **Por progreso:** Meta objetivo, unidad libre (`km`, `MXN`, `libros`, `sesiones`, etc.), botones rápidos de suma (`+1`, `+5`, `+10` configurables), registro con nota opcional e historial cronológico con deshacer.
 - **Cadenas de Consecuentes:** Al completar cualquier meta, la app celebra el logro y ofrece crear el siguiente checkpoint heredando categoría y enlazando la ruta visual completa (`CP #1 → CP #2 → CP #3`).
 - **Categorías de logros:**
-  - `Personal` · `Logros Físicos` · `Económicos` · `Del Carro` · `Relación` · `Plenitud Psicológica` (más creación de categorías personalizadas).
+  - `Personal` · `Logros Físicos` · `Económicos` · `Del Carro` · `Relaciones` · `Plenitud Psicológica` (más creación de categorías personalizadas).
 - **Offline-first + Respaldo JSON:** Todo se guarda localmente en el dispositivo, con exportación e importación de respaldo en formato JSON.
 - **Tema adaptable:** Modo Oscuro, Claro o Automático según el sistema.
 

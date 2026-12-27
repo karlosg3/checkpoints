@@ -22,7 +22,7 @@
 2. **Logros Físicos**
 3. **Económicos**
 4. **Del Carro**
-5. **Relación**
+5. **Relaciones** — vínculos interpersonales, networking, nuevos amigos, pareja y comunidad.
 6. **Plenitud Psicológica**
 
 *(Con soporte para agregar categorías personalizadas con ícono y color.)*

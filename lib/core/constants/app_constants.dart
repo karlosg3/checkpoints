@@ -69,8 +69,8 @@ class AppConstants {
     ),
     GoalCategory(
       id: 'relationship',
-      name: 'Relación',
-      iconKey: 'heart',
+      name: 'Relaciones',
+      iconKey: 'people',
       colorValue: 0xFFEC4899,
       isDefault: true,
     ),
@@ -88,6 +88,7 @@ class AppConstants {
     'fitness': Icons.fitness_center_rounded,
     'wallet': Icons.account_balance_wallet_outlined,
     'car': Icons.directions_car_outlined,
+    'people': Icons.people_outline_rounded,
     'heart': Icons.favorite_border_rounded,
     'mind': Icons.self_improvement_rounded,
     'star': Icons.auto_awesome_outlined,

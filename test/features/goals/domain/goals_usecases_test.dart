@@ -49,7 +49,7 @@ void main() {
         'Logros Físicos',
         'Económicos',
         'Del Carro',
-        'Relación',
+        'Relaciones',
         'Plenitud Psicológica',
       ]),
     );

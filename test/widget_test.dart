@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Logros Físicos'), findsOneWidget);
     expect(find.text('Económicos'), findsOneWidget);
     expect(find.text('Del Carro'), findsOneWidget);
-    expect(find.text('Relación'), findsOneWidget);
+    expect(find.text('Relaciones'), findsOneWidget);
     expect(find.text('Plenitud Psicológica'), findsOneWidget);
   });
 }
