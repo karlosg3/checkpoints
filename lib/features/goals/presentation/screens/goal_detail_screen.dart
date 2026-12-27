@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
+import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
@@ -25,7 +27,7 @@ class GoalDetailScreen extends ConsumerWidget {
 
     return asyncState.when(
       loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: CheckpointsArrowSpinner()),
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(),
@@ -131,7 +133,7 @@ class GoalDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 20),
                       if (goal.isProgressBased) ...[
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
                               child: Column(
@@ -160,35 +162,26 @@ class GoalDetailScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            Text(
-                              AppFormatters.formatPercent(
+                            CheckpointsOrbitProgress(
+                              progress: goal.progressRatio,
+                              accentColor: goal.isCompleted
+                                  ? colors.primary
+                                  : categoryColor,
+                              size: 82,
+                              centerLabel: AppFormatters.formatPercent(
                                 goal.rawProgressPercent,
-                              ),
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: goal.isCompleted
-                                    ? colors.primary
-                                    : categoryColor,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: goal.progressRatio,
-                            minHeight: 12,
-                            backgroundColor: colors.surfaceContainerHighest,
-                            valueColor: AlwaysStoppedAnimation<Color>(
+                        CheckpointsArrowProgressBar(
+                          progress: goal.progressRatio,
+                          accentColor:
                               goal.isCompleted ? colors.primary : categoryColor,
-                            ),
-                          ),
+                          height: 11,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -232,7 +225,7 @@ class GoalDetailScreen extends ConsumerWidget {
                             icon: Icon(
                               goal.isCompleted
                                   ? Icons.replay_rounded
-                                  : Icons.check_circle_outline_rounded,
+                                  : Icons.north_east_rounded,
                             ),
                             label: Text(
                               goal.isCompleted
@@ -262,7 +255,7 @@ class GoalDetailScreen extends ConsumerWidget {
                 currentGoalId: goal.id,
                 onSelectGoal: (selected) {
                   Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
+                    checkpointsArrowRoute<void>(
                       builder: (_) => GoalDetailScreen(goalId: selected.id),
                     ),
                   );
@@ -274,7 +267,7 @@ class GoalDetailScreen extends ConsumerWidget {
                   );
                   if (created != null && context.mounted) {
                     Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
+                      checkpointsArrowRoute<void>(
                         builder: (_) => GoalDetailScreen(goalId: created.id),
                       ),
                     );

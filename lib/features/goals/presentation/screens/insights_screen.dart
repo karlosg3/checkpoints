@@ -1,14 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
+import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../../../core/utils/formatters.dart';
 import '../providers/goals_state_provider.dart';
 import '../providers/theme_mode_provider.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/checkpoints_brand_mark.dart';
 import 'goal_detail_screen.dart';
+import 'splash_screen.dart';
 
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
@@ -25,7 +28,7 @@ class InsightsScreen extends ConsumerWidget {
         title: const Text('Logros y Ajustes'),
       ),
       body: asyncState.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: CheckpointsArrowSpinner()),
         error: (err, _) => Center(child: Text('Error: $err')),
         data: (state) {
           final yearGoals =
@@ -112,18 +115,11 @@ class InsightsScreen extends ConsumerWidget {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(999),
-                                    child: LinearProgressIndicator(
-                                      value: ratio,
-                                      minHeight: 7,
-                                      backgroundColor:
-                                          colors.surfaceContainerHighest,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        catColor,
-                                      ),
-                                    ),
+                                  const SizedBox(height: 4),
+                                  CheckpointsArrowProgressBar(
+                                    progress: ratio,
+                                    accentColor: catColor,
+                                    height: 7,
                                   ),
                                 ],
                               ),
@@ -175,7 +171,7 @@ class InsightsScreen extends ConsumerWidget {
                             contentPadding: EdgeInsets.zero,
                             onTap: () {
                               Navigator.of(context).push(
-                                MaterialPageRoute<void>(
+                                checkpointsArrowRoute<void>(
                                   builder: (_) =>
                                       GoalDetailScreen(goalId: goal.id),
                                 ),
@@ -186,7 +182,7 @@ class InsightsScreen extends ConsumerWidget {
                               backgroundColor:
                                   colors.primary.withValues(alpha: 0.16),
                               child: Icon(
-                                Icons.check_rounded,
+                                Icons.north_east_rounded,
                                 size: 18,
                                 color: colors.primary,
                               ),
@@ -269,6 +265,17 @@ class InsightsScreen extends ConsumerWidget {
                                 .read(themeModeProvider.notifier)
                                 .setThemeMode(set.first);
                           },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            ref.read(splashProvider.notifier).replaySplash();
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('Ver animación de inicio (Splash)'),
                         ),
                       ),
                     ],

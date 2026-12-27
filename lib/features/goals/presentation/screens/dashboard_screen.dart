@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
+import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -76,7 +78,7 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       body: asyncState.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: CheckpointsArrowSpinner()),
         error: (err, _) => Center(child: Text('Error al cargar metas: $err')),
         data: (state) {
           final yearGoal = state.primaryYearGoal;
@@ -269,7 +271,7 @@ class DashboardScreen extends ConsumerWidget {
 
   void _openDetail(BuildContext context, Goal goal) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      checkpointsArrowRoute<void>(
         builder: (_) => GoalDetailScreen(goalId: goal.id),
       ),
     );

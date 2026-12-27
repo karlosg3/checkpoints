@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_category.dart';
@@ -71,8 +72,7 @@ class GoalCard extends StatelessWidget {
                                 order: goal.chainOrder,
                                 totalInChain: chainLength,
                               ),
-                            if (showScopeLabel)
-                              _ScopeTag(goal: goal),
+                            if (showScopeLabel) _ScopeTag(goal: goal),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -104,16 +104,23 @@ class GoalCard extends StatelessWidget {
                     ),
                   ),
                   if (goal.isProgressBased && isDone)
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: colors.primary,
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.6, end: 1.0),
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.elasticOut,
+                      builder: (context, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.north_east_rounded,
+                          size: 16,
+                          color: colors.primary,
+                        ),
                       ),
                     ),
                 ],
@@ -140,19 +147,13 @@ class GoalCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: goal.progressRatio,
-                    minHeight: 8,
-                    backgroundColor: colors.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isDone ? colors.primary : categoryColor,
-                    ),
-                  ),
+                const SizedBox(height: 6),
+                CheckpointsArrowProgressBar(
+                  progress: goal.progressRatio,
+                  accentColor: isDone ? colors.primary : categoryColor,
+                  height: 8,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -197,26 +198,47 @@ class _DirectCheckButton extends StatelessWidget {
     return InkResponse(
       onTap: onTap,
       radius: 24,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 28,
-        height: 28,
-        margin: const EdgeInsets.only(top: 2),
-        decoration: BoxDecoration(
-          color: isCompleted ? accentColor : Colors.transparent,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: isCompleted ? accentColor : outline,
-            width: 2,
+      child: AnimatedScale(
+        scale: isCompleted ? 1.06 : 1.0,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.elasticOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          width: 28,
+          height: 28,
+          margin: const EdgeInsets.only(top: 2),
+          decoration: BoxDecoration(
+            color: isCompleted ? accentColor : Colors.transparent,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isCompleted ? accentColor : outline,
+              width: 2,
+            ),
+          ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: isCompleted
+                ? Icon(
+                    Icons.north_east_rounded,
+                    key: const ValueKey('done'),
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  )
+                : Center(
+                    key: const ValueKey('dot'),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.45),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
           ),
         ),
-        child: isCompleted
-            ? Icon(
-                Icons.check_rounded,
-                size: 18,
-                color: Theme.of(context).colorScheme.onPrimary,
-              )
-            : null,
       ),
     );
   }

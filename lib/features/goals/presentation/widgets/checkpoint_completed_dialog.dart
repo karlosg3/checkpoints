@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../domain/entities/goal.dart';
 
-/// Shows a celebratory prompt when a goal is achieved and asks whether
-/// the user wants to define a consequent Checkpoint right away.
+/// Shows a celebratory prompt with the animated Checkpoints logo assembly
+/// when a goal is achieved and asks whether to define a consequent Checkpoint.
 Future<bool> showCheckpointCompletedDialog({
   required BuildContext context,
   required Goal completedGoal,
@@ -19,20 +20,8 @@ Future<bool> showCheckpointCompletedDialog({
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.flag_rounded,
-                size: 32,
-                color: colors.primary,
-              ),
-            ),
-            const SizedBox(height: 16),
+            const CheckpointsCelebrationEmblem(size: 96),
+            const SizedBox(height: 12),
             Text(
               '¡Checkpoint alcanzado!',
               textAlign: TextAlign.center,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_category.dart';
@@ -145,29 +146,50 @@ class YearGoalHeroCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              CategoryBadge(category: activeCategory, compact: true),
-              const SizedBox(height: 10),
-              Text(
-                activeGoal.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              if (activeGoal.description != null &&
-                  activeGoal.description!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  activeGoal.description!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurface.withValues(alpha: 0.72),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CategoryBadge(category: activeCategory, compact: true),
+                        const SizedBox(height: 10),
+                        Text(
+                          activeGoal.title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        if (activeGoal.description != null &&
+                            activeGoal.description!.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            activeGoal.description!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurface.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  CheckpointsOrbitProgress(
+                    progress: activeGoal.progressRatio,
+                    accentColor: colors.primary,
+                    size: 74,
+                    centerLabel: AppFormatters.formatPercent(
+                      activeGoal.rawProgressPercent,
+                    ),
+                  ),
+                ],
+              ),
               if (activeGoal.isProgressBased) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -190,15 +212,11 @@ class YearGoalHeroCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: activeGoal.progressRatio,
-                    minHeight: 10,
-                    backgroundColor: colors.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                  ),
+                const SizedBox(height: 6),
+                CheckpointsArrowProgressBar(
+                  progress: activeGoal.progressRatio,
+                  accentColor: colors.primary,
+                  height: 10,
                 ),
               ],
               const SizedBox(height: 16),

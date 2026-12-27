@@ -34,13 +34,15 @@ class ChainTimelineWidget extends StatelessWidget {
               children: [
                 Icon(Icons.route_rounded, size: 18, color: colors.primary),
                 const SizedBox(width: 8),
-                Text(
-                  'Ruta de Checkpoints',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Text(
+                    'Ruta de Checkpoints',
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Text(
                   '${chain.length} ${chain.length == 1 ? 'etapa' : 'etapas'}',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -62,7 +64,7 @@ class ChainTimelineWidget extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: onAddConsequent,
-                icon: const Icon(Icons.add_link_rounded),
+                icon: const Icon(Icons.north_east_rounded),
                 label: const Text('Agregar meta consecuente'),
               ),
             ),
@@ -109,7 +111,8 @@ class _TimelineNode extends StatelessWidget {
             width: 28,
             child: Column(
               children: [
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
@@ -122,7 +125,7 @@ class _TimelineNode extends StatelessWidget {
                   child: Center(
                     child: goal.isCompleted
                         ? Icon(
-                            Icons.check_rounded,
+                            Icons.north_east_rounded,
                             size: 13,
                             color: colors.onPrimary,
                           )
@@ -138,14 +141,24 @@ class _TimelineNode extends StatelessWidget {
                           ),
                   ),
                 ),
-                if (!isLast)
+                if (!isLast) ...[
                   Expanded(
                     child: Container(
                       width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 3),
-                      color: colors.outline.withValues(alpha: 0.6),
+                      margin: const EdgeInsets.only(top: 3),
+                      color: goal.isCompleted
+                          ? colors.primary.withValues(alpha: 0.65)
+                          : colors.outline.withValues(alpha: 0.55),
                     ),
                   ),
+                  Icon(
+                    Icons.arrow_drop_down_rounded,
+                    size: 18,
+                    color: goal.isCompleted
+                        ? colors.primary
+                        : colors.outline,
+                  ),
+                ],
               ],
             ),
           ),

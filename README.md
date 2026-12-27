@@ -28,6 +28,7 @@ Una meta lograda no tiene por qué terminar ahí. En **Checkpoints**, cada logro
   - `Personal` · `Logros Físicos` · `Económicos` · `Del Carro` · `Relaciones` · `Plenitud Psicológica` (más creación de categorías personalizadas).
 - **Offline-first + Respaldo JSON:** Todo se guarda localmente en el dispositivo, con exportación e importación de respaldo en formato JSON.
 - **Tema adaptable:** Modo Oscuro, Claro o Automático según el sistema.
+- **Splash Screen obligatoria y sistema de movimiento:** Animación de entrada con la cinta y flecha del logo rodeando el círculo esmeralda central con curva `easeInOut` + `elasticOut` y salida hacia la esquina superior derecha (sin corte en primer inicio y repetible desde Ajustes), además de anillos orbitales de progreso, barras con punta de flecha, celebración animada y transiciones diagonales a `45°`.
 
 ## Arquitectura (Clean Architecture + Riverpod)
 

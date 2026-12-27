@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/motion/checkpoints_arrow_widgets.dart';
+import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -26,7 +28,7 @@ class MonthlyScreen extends ConsumerWidget {
         title: Text('Meses ${AppConstants.targetYear}'),
       ),
       body: asyncState.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: CheckpointsArrowSpinner()),
         error: (err, _) => Center(child: Text('Error: $err')),
         data: (state) {
           final monthGoalsAll = state.goalsForMonth(selectedMonth);
@@ -205,7 +207,7 @@ class MonthlyScreen extends ConsumerWidget {
                             chainLength: state.chainFor(goal.chainId).length,
                             onTap: () {
                               Navigator.of(context).push(
-                                MaterialPageRoute<void>(
+                                checkpointsArrowRoute<void>(
                                   builder: (_) =>
                                       GoalDetailScreen(goalId: goal.id),
                                 ),
