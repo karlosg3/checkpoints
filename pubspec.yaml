@@ -1,0 +1,41 @@
+name: checkpoints
+description: "Checkpoints — App móvil para definir tus metas 2027 con progreso incremental y cadenas de metas consecuentes."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.5.0
+  shared_preferences: ^2.5.6
+  uuid: ^4.7.0
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#18171D"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#18171D"
+    theme_color: "#22C55E"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/
