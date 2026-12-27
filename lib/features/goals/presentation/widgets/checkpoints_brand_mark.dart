@@ -10,22 +10,17 @@ class CheckpointsBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.26),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
       child: Image.asset(
-        'assets/icon/app_icon.png',
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => ColoredBox(
-          color: const Color(0xFF18171D),
+        'assets/icon/app_icon_blueprint.png',
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF18171D),
+            borderRadius: BorderRadius.circular(size * 0.24),
+          ),
           child: Center(
             child: Icon(
               Icons.flag_rounded,

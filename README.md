@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon/app_icon.png" alt="Checkpoints Logo" width="120" style="border-radius: 26px;" />
+  <img src="docs/brand/checkpoints-blueprint.png" alt="Checkpoints Blueprint Logo" width="132" />
 </p>
 
 <h1 align="center">Checkpoints — Metas 2027</h1>
