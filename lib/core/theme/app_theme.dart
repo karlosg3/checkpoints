@@ -3,18 +3,21 @@ import 'package:material_ui/material_ui.dart';
 class AppTheme {
   AppTheme._();
 
-  // Brand palette anchored on Option C (Swiss Charcoal + Emerald)
+  // Brand palette anchored on the Charcoal Blueprint + Emerald icon
   static const Color brandEmerald = Color(0xFF22C55E);
   static const Color brandEmeraldDark = Color(0xFF16A34A);
-  static const Color darkBackground = Color(0xFF0E0E12);
-  static const Color darkSurface = Color(0xFF18171D);
-  static const Color darkSurfaceElevated = Color(0xFF22212A);
-  static const Color darkBorder = Color(0xFF2C2B36);
 
-  static const Color lightBackground = Color(0xFFF6F7F9);
+  // Greyish blueprint charcoal palette (Dark)
+  static const Color darkBackground = Color(0xFF20232B);
+  static const Color darkSurface = Color(0xFF262A34);
+  static const Color darkSurfaceElevated = Color(0xFF303542);
+  static const Color darkBorder = Color(0xFF3A404F);
+
+  // Cool technical blueprint paper palette (Light)
+  static const Color lightBackground = Color(0xFFE5E9F0);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceElevated = Color(0xFFEEF1F5);
-  static const Color lightBorder = Color(0xFFE2E6EE);
+  static const Color lightSurfaceElevated = Color(0xFFF1F4F8);
+  static const Color lightBorder = Color(0xFFD0D7E2);
 
   static ThemeData darkTheme() {
     const colorScheme = ColorScheme.dark(
@@ -23,10 +26,10 @@ class AppTheme {
       secondary: Color(0xFF34D399),
       onSecondary: Color(0xFF052E16),
       surface: darkSurface,
-      onSurface: Color(0xFFF4F4F5),
+      onSurface: Color(0xFFF4F5F7),
       surfaceContainerHighest: darkSurfaceElevated,
       outline: darkBorder,
-      outlineVariant: Color(0xFF25242E),
+      outlineVariant: Color(0xFF323744),
       error: Color(0xFFF87171),
     );
 
@@ -34,10 +37,11 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: darkBackground,
+      scaffoldBackgroundColor: Colors.transparent,
       appBarTheme: const AppBarTheme(
-        backgroundColor: darkBackground,
-        foregroundColor: Color(0xFFF4F4F5),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: Color(0xFFF4F5F7),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -45,11 +49,11 @@ class AppTheme {
           fontSize: 22,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
-          color: Color(0xFFF4F4F5),
+          color: Color(0xFFF4F5F7),
         ),
       ),
       cardTheme: CardThemeData(
-        color: darkSurface,
+        color: darkSurface.withValues(alpha: 0.90),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -58,7 +62,8 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: darkSurface,
+        backgroundColor: const Color(0xFF1B1E25).withValues(alpha: 0.95),
+        surfaceTintColor: Colors.transparent,
         indicatorColor: brandEmerald.withValues(alpha: 0.16),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         height: 68,
@@ -110,7 +115,7 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: darkSurface,
+        backgroundColor: darkSurface.withValues(alpha: 0.92),
         selectedColor: brandEmerald.withValues(alpha: 0.18),
         side: const BorderSide(color: darkBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -123,6 +128,10 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: darkSurface,
+        surfaceTintColor: Colors.transparent,
+      ),
       dividerTheme: const DividerThemeData(color: darkBorder, thickness: 1),
     );
   }
@@ -134,10 +143,10 @@ class AppTheme {
       secondary: brandEmerald,
       onSecondary: Color(0xFF052E16),
       surface: lightSurface,
-      onSurface: Color(0xFF111318),
+      onSurface: Color(0xFF141820),
       surfaceContainerHighest: lightSurfaceElevated,
       outline: lightBorder,
-      outlineVariant: Color(0xFFECEFF4),
+      outlineVariant: Color(0xFFE2E7F0),
       error: Color(0xFFDC2626),
     );
 
@@ -145,10 +154,11 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: lightBackground,
+      scaffoldBackgroundColor: Colors.transparent,
       appBarTheme: const AppBarTheme(
-        backgroundColor: lightBackground,
-        foregroundColor: Color(0xFF111318),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: Color(0xFF141820),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -156,11 +166,11 @@ class AppTheme {
           fontSize: 22,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
-          color: Color(0xFF111318),
+          color: Color(0xFF141820),
         ),
       ),
       cardTheme: CardThemeData(
-        color: lightSurface,
+        color: lightSurface.withValues(alpha: 0.94),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -169,7 +179,8 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: lightSurface,
+        backgroundColor: lightSurface.withValues(alpha: 0.95),
+        surfaceTintColor: Colors.transparent,
         indicatorColor: brandEmeraldDark.withValues(alpha: 0.14),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         height: 68,
@@ -221,7 +232,7 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: lightSurface,
+        backgroundColor: lightSurface.withValues(alpha: 0.94),
         selectedColor: brandEmeraldDark.withValues(alpha: 0.12),
         side: const BorderSide(color: lightBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -233,6 +244,10 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: lightSurface,
+        surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: const DividerThemeData(color: lightBorder, thickness: 1),
     );

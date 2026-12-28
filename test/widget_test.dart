@@ -1,5 +1,6 @@
 import 'package:checkpoints/core/motion/checkpoints_arrow_widgets.dart';
 import 'package:checkpoints/core/motion/checkpoints_motion_painter.dart';
+import 'package:checkpoints/core/widgets/blueprint_background.dart';
 import 'package:checkpoints/features/goals/presentation/providers/goals_di_providers.dart';
 import 'package:checkpoints/features/goals/presentation/screens/splash_screen.dart';
 import 'package:checkpoints/features/updates/domain/entities/app_release.dart';
@@ -44,7 +45,7 @@ void main() {
   });
 
   testWidgets(
-      'Mandatory first-launch splash, update banner, goal flow, and Settings replay',
+      'Splash, blueprint background, Year+Month Dashboard, dedicated Goals list, and Logros flow',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1.0;
@@ -77,10 +78,8 @@ void main() {
       ),
     );
 
-    // Splash is active immediately on first launch
+    // Splash is active immediately on first launch and cannot be interrupted
     expect(find.byType(CheckpointsSplashScreen), findsOneWidget);
-
-    // Mid-way through animation (~1s): tapping must NOT dismiss or cut it short
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.tapAt(const Offset(215, 466));
     await tester.pump(const Duration(milliseconds: 200));
@@ -92,17 +91,20 @@ void main() {
     expect(find.byType(CheckpointsSplashScreen), findsNothing);
     expect(prefs.getBool('checkpoints_first_splash_done_v1'), isTrue);
 
-    // Dashboard shows branding, update banner from GitHub Release, and Year Goal CTA
+    // Blueprint background wraps the app
+    expect(find.byType(BlueprintBackground), findsOneWidget);
+
+    // Dashboard shows ONLY Year Goal + Month Goal (+ update banner)
     expect(find.text('Checkpoints'), findsOneWidget);
     expect(find.text('2027'), findsOneWidget);
     expect(find.text('Actualización v1.1.0 disponible'), findsOneWidget);
     expect(find.text('Definir Meta del Año'), findsOneWidget);
+    expect(find.text('Definir Meta del Mes'), findsOneWidget);
 
     // Open Year Goal creator
     await tester.tap(find.text('Definir Meta del Año'));
     await tester.pumpAndSettle();
 
-    // Create direct year goal
     await tester.enterText(
       find.byType(TextFormField).first,
       'Completar mi primer medio maratón',
@@ -126,6 +128,14 @@ void main() {
 
     await tester.tap(find.text('Listo por ahora'));
     await tester.pumpAndSettle();
+
+    // Navigate to dedicated Goals list tab (Metas)
+    await tester.tap(find.text('Metas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Metas 2027'), findsOneWidget);
+    expect(find.text('Por mes'), findsOneWidget);
+    expect(find.text('Sin fecha'), findsOneWidget);
+    expect(find.text('Completar mi primer medio maratón'), findsOneWidget);
 
     // Navigate to Logros tab, verify all 6 categories, Updates card, and replayable splash
     await tester.tap(find.text('Logros'));

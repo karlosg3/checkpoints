@@ -12,25 +12,26 @@ import '../providers/theme_mode_provider.dart';
 import '../widgets/checkpoints_brand_mark.dart';
 import '../widgets/create_goal_sheet.dart';
 import '../widgets/goal_action_helpers.dart';
-import '../widgets/goal_card.dart';
+import '../widgets/month_goal_hero_card.dart';
 import '../widgets/year_goal_hero_card.dart';
 import 'goal_detail_screen.dart';
 
+/// Focused main screen showing exclusively the Year Goal (2027) and the
+/// featured Month Goal over the architectural blueprint background.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({
     super.key,
-    required this.onNavigateToTab,
+    required this.onOpenGoalsList,
   });
 
-  final void Function(int index) onNavigateToTab;
+  final VoidCallback onOpenGoalsList;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(checkpointsProvider);
     final selectedMonth = ref.watch(selectedMonthProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -89,13 +90,22 @@ class DashboardScreen extends ConsumerWidget {
               yearGoal == null ? 0 : state.chainFor(yearGoal.chainId).length;
 
           final monthGoals = state.goalsForMonth(selectedMonth);
-          final activeUndated =
-              state.undatedGoals.where((g) => !g.isCompleted).take(4).toList();
+          final featuredMonthGoal =
+              monthGoals.where((g) => !g.isCompleted).firstOrNull ??
+                  monthGoals.firstOrNull;
+          final monthGoalCategory = featuredMonthGoal == null
+              ? null
+              : state.categoryById(featuredMonthGoal.categoryId);
+          final monthGoalChainLength = featuredMonthGoal == null
+              ? 0
+              : state.chainFor(featuredMonthGoal.chainId).length;
+          final extraMonthGoals =
+              monthGoals.length > 1 ? monthGoals.length - 1 : 0;
 
           return RefreshIndicator(
             onRefresh: () => ref.read(checkpointsProvider.notifier).refresh(),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
               children: [
                 const UpdateAvailableBanner(),
                 YearGoalHeroCard(
@@ -134,135 +144,53 @@ class DashboardScreen extends ConsumerWidget {
                           ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricTile(
-                        label: 'Logrados',
-                        value: '${state.completedGoalsCount}',
-                        accent: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MetricTile(
-                        label: 'Activas',
-                        value: '${state.activeGoalsCount}',
-                        accent: const Color(0xFF3B82F6),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MetricTile(
-                        label: 'Cadenas',
-                        value: '${state.multiStepChainsCount}',
-                        accent: const Color(0xFFF59E0B),
-                      ),
-                    ),
-                  ],
+                MonthGoalHeroCard(
+                  year: state.selectedYear,
+                  month: selectedMonth,
+                  goal: featuredMonthGoal,
+                  category: monthGoalCategory,
+                  chainLength: monthGoalChainLength,
+                  extraGoalsCount: extraMonthGoals,
+                  onPreviousMonth: () {
+                    final prev = selectedMonth > 1 ? selectedMonth - 1 : 12;
+                    ref.read(selectedMonthProvider.notifier).selectMonth(prev);
+                  },
+                  onNextMonth: () {
+                    final next = selectedMonth < 12 ? selectedMonth + 1 : 1;
+                    ref.read(selectedMonthProvider.notifier).selectMonth(next);
+                  },
+                  onCreateMonthGoal: () {
+                    showCreateGoalSheet(
+                      context: context,
+                      initialScope: GoalScope.month,
+                      initialMonth: selectedMonth,
+                    );
+                  },
+                  onOpenGoal: featuredMonthGoal == null
+                      ? null
+                      : () => _openDetail(context, featuredMonthGoal),
+                  onQuickAdd: featuredMonthGoal == null
+                      ? null
+                      : () => GoalActionHelpers.handleCustomProgressSheet(
+                            context: context,
+                            ref: ref,
+                            goal: featuredMonthGoal,
+                          ),
+                  onToggleComplete: featuredMonthGoal == null
+                      ? null
+                      : () => GoalActionHelpers.handleToggleComplete(
+                            context: context,
+                            ref: ref,
+                            goal: featuredMonthGoal,
+                          ),
+                  onCreateConsequent: featuredMonthGoal == null
+                      ? null
+                      : () => showCreateGoalSheet(
+                            context: context,
+                            parentGoalForConsequent: featuredMonthGoal,
+                          ),
+                  onViewAllInList: onOpenGoalsList,
                 ),
-                const SizedBox(height: 22),
-                _SectionHeader(
-                  title: '${AppConstants.monthName(selectedMonth)} 2027',
-                  actionLabel: 'Ver meses',
-                  onAction: () => onNavigateToTab(1),
-                ),
-                const SizedBox(height: 10),
-                if (monthGoals.isEmpty)
-                  _EmptySectionCard(
-                    icon: Icons.calendar_month_outlined,
-                    title:
-                        'Sin metas en ${AppConstants.monthName(selectedMonth)}',
-                    subtitle:
-                        'Agrega tu primer checkpoint mensual para mantener ritmo constante.',
-                    buttonLabel: 'Agregar meta mensual',
-                    onPressed: () {
-                      showCreateGoalSheet(
-                        context: context,
-                        initialScope: GoalScope.month,
-                        initialMonth: selectedMonth,
-                      );
-                    },
-                  )
-                else
-                  for (final goal in monthGoals.take(4)) ...[
-                    GoalCard(
-                      goal: goal,
-                      category: state.categoryById(goal.categoryId),
-                      chainLength: state.chainFor(goal.chainId).length,
-                      onTap: () => _openDetail(context, goal),
-                      onToggleComplete: () =>
-                          GoalActionHelpers.handleToggleComplete(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                      ),
-                      onQuickAdd: (delta) =>
-                          GoalActionHelpers.handleQuickProgress(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                        delta: delta,
-                      ),
-                      onCustomAdd: () =>
-                          GoalActionHelpers.handleCustomProgressSheet(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                const SizedBox(height: 16),
-                _SectionHeader(
-                  title: 'A lo largo de 2027 (Sin fecha)',
-                  actionLabel: 'Ver todas',
-                  onAction: () => onNavigateToTab(2),
-                ),
-                const SizedBox(height: 10),
-                if (activeUndated.isEmpty)
-                  _EmptySectionCard(
-                    icon: Icons.all_inclusive_rounded,
-                    title: 'Aún no hay metas sin fecha',
-                    subtitle:
-                        'Guarda aquí los logros que quieres cumplir durante 2027 a tu propio ritmo.',
-                    buttonLabel: 'Crear meta sin fecha',
-                    onPressed: () {
-                      showCreateGoalSheet(
-                        context: context,
-                        initialScope: GoalScope.undated,
-                      );
-                    },
-                  )
-                else
-                  for (final goal in activeUndated) ...[
-                    GoalCard(
-                      goal: goal,
-                      category: state.categoryById(goal.categoryId),
-                      chainLength: state.chainFor(goal.chainId).length,
-                      onTap: () => _openDetail(context, goal),
-                      onToggleComplete: () =>
-                          GoalActionHelpers.handleToggleComplete(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                      ),
-                      onQuickAdd: (delta) =>
-                          GoalActionHelpers.handleQuickProgress(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                        delta: delta,
-                      ),
-                      onCustomAdd: () =>
-                          GoalActionHelpers.handleCustomProgressSheet(
-                        context: context,
-                        ref: ref,
-                        goal: goal,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
               ],
             ),
           );
@@ -275,134 +203,6 @@ class DashboardScreen extends ConsumerWidget {
     Navigator.of(context).push(
       checkpointsArrowRoute<void>(
         builder: (_) => GoalDetailScreen(goalId: goal.id),
-      ),
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: accent,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.68),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final String title;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-        ),
-        TextButton(
-          onPressed: onAction,
-          child: Text(actionLabel),
-        ),
-      ],
-    );
-  }
-}
-
-class _EmptySectionCard extends StatelessWidget {
-  const _EmptySectionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.buttonLabel,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String buttonLabel;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: colors.primary, size: 22),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurface.withValues(alpha: 0.68),
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onPressed,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(buttonLabel),
-            ),
-          ],
-        ),
       ),
     );
   }

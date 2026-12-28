@@ -44,8 +44,14 @@ class YearGoalHeroCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? const [Color(0xFF1B2320), Color(0xFF18171D)]
-                : const [Color(0xFFECFDF5), Color(0xFFFFFFFF)],
+                ? [
+                    const Color(0xFF23322D).withValues(alpha: 0.94),
+                    const Color(0xFF232732).withValues(alpha: 0.94),
+                  ]
+                : [
+                    const Color(0xFFECFDF5).withValues(alpha: 0.96),
+                    const Color(0xFFFFFFFF).withValues(alpha: 0.96),
+                  ],
           ),
           border: Border.all(
             color: colors.primary.withValues(alpha: 0.35),
@@ -108,8 +114,14 @@ class YearGoalHeroCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const [Color(0xFF192420), Color(0xFF18171D)]
-              : const [Color(0xFFEFFDF5), Color(0xFFFFFFFF)],
+              ? [
+                  const Color(0xFF22332D).withValues(alpha: 0.94),
+                  const Color(0xFF232732).withValues(alpha: 0.94),
+                ]
+              : [
+                  const Color(0xFFEFFDF5).withValues(alpha: 0.96),
+                  const Color(0xFFFFFFFF).withValues(alpha: 0.96),
+                ],
         ),
         border: Border.all(
           color: colors.primary.withValues(alpha: 0.42),

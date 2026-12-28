@@ -5,6 +5,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/blueprint_background.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -25,38 +26,39 @@ class GoalDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(checkpointsProvider);
 
-    return asyncState.when(
-      loading: () => const Scaffold(
-        body: Center(child: CheckpointsArrowSpinner()),
-      ),
-      error: (err, _) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text('Error al cargar la meta: $err')),
-      ),
-      data: (state) {
-        final goal = state.goalById(goalId);
-        if (goal == null) {
+    return BlueprintBackground(
+      child: asyncState.when(
+        loading: () => const Scaffold(
+          body: Center(child: CheckpointsArrowSpinner()),
+        ),
+        error: (err, _) => Scaffold(
+          appBar: AppBar(),
+          body: Center(child: Text('Error al cargar la meta: $err')),
+        ),
+        data: (state) {
+          final goal = state.goalById(goalId);
+          if (goal == null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Checkpoint')),
+              body: const Center(child: Text('Esta meta ya no existe.')),
+            );
+          }
+
+          final category = state.categoryById(goal.categoryId);
+          final chain = state.chainFor(goal.chainId);
+          final entries = state.entriesForGoal(goal.id);
+          final theme = Theme.of(context);
+          final colors = theme.colorScheme;
+          final categoryColor = Color(category.colorValue);
+
+          final scopeLabel = switch (goal.scope) {
+            GoalScope.year => 'Meta del Año ${goal.year}',
+            GoalScope.month =>
+              '${AppConstants.monthName(goal.month ?? 1)} ${goal.year}',
+            GoalScope.undated => 'Sin fecha · ${goal.year}',
+          };
+
           return Scaffold(
-            appBar: AppBar(title: const Text('Checkpoint')),
-            body: const Center(child: Text('Esta meta ya no existe.')),
-          );
-        }
-
-        final category = state.categoryById(goal.categoryId);
-        final chain = state.chainFor(goal.chainId);
-        final entries = state.entriesForGoal(goal.id);
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final categoryColor = Color(category.colorValue);
-
-        final scopeLabel = switch (goal.scope) {
-          GoalScope.year => 'Meta del Año ${goal.year}',
-          GoalScope.month =>
-            '${AppConstants.monthName(goal.month ?? 1)} ${goal.year}',
-          GoalScope.undated => 'Sin fecha · ${goal.year}',
-        };
-
-        return Scaffold(
           appBar: AppBar(
             title: Text('Checkpoint #${goal.chainOrder}'),
             actions: [
@@ -371,7 +373,8 @@ class GoalDetailScreen extends ConsumerWidget {
             ],
           ),
         );
-      },
+        },
+      ),
     );
   }
 
