@@ -5,6 +5,7 @@ import 'package:checkpoints/features/goals/presentation/providers/goals_di_provi
 import 'package:checkpoints/features/goals/presentation/screens/splash_screen.dart';
 import 'package:checkpoints/features/updates/domain/entities/app_release.dart';
 import 'package:checkpoints/features/updates/domain/entities/semantic_version.dart';
+import 'package:checkpoints/features/updates/domain/entities/update_check_result.dart';
 import 'package:checkpoints/features/updates/domain/repositories/update_repository.dart';
 import 'package:checkpoints/features/updates/presentation/providers/update_providers.dart';
 import 'package:checkpoints/main.dart';
@@ -19,11 +20,35 @@ class _FakeUpdateRepository implements UpdateRepository {
   final AppRelease? latest;
 
   @override
+  bool get supportsInAppInstall => false;
+
+  @override
   Future<SemanticVersion> getCurrentVersion() async =>
-      const SemanticVersion(major: 1, minor: 0, patch: 0);
+      const SemanticVersion(major: 1, minor: 0, patch: 2, buildNumber: 3);
 
   @override
   Future<AppRelease?> fetchLatestRelease() async => latest;
+
+  @override
+  Future<void> cleanupCachedUpdates() async {}
+
+  @override
+  Future<String> downloadAndVerifyApk(
+    AppRelease release, {
+    DownloadProgressCallback? onProgress,
+    void Function()? onVerifying,
+    UpdateCancelToken? cancelToken,
+  }) async =>
+      '/tmp/fake.apk';
+
+  @override
+  Future<bool> canInstallPackages() async => true;
+
+  @override
+  Future<void> openInstallPermissionSettings() async {}
+
+  @override
+  Future<void> installApk(String filePath) async {}
 }
 
 void main() {
@@ -57,10 +82,11 @@ void main() {
 
     final fakeRelease = AppRelease(
       tagName: 'v1.1.0',
-      version: const SemanticVersion(major: 1, minor: 1, patch: 0),
+      version: const SemanticVersion(major: 1, minor: 1, patch: 0, buildNumber: 4),
       name: 'Checkpoints v1.1.0',
       notes: 'Mejoras de rendimiento',
       htmlUrl: 'https://github.com/karlosg3/checkpoints/releases/tag/v1.1.0',
+      apkFileName: 'checkpoints-v1.1.0-android.apk',
       apkDownloadUrl:
           'https://github.com/karlosg3/checkpoints/releases/download/v1.1.0/checkpoints-v1.1.0-android.apk',
       publishedAt: DateTime(2027, 2, 1),

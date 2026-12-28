@@ -168,17 +168,38 @@ jobs:
         run: |
           rm -f android/app/checkpoints-release.jks android/key.properties
 
-      - name: Package release assets & SHA-256 checksums
+      - name: Package release assets, update.json & SHA-256 checksums
         env:
           TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          CUSTOM_NOTES: ${{ inputs.release_notes }}
         run: |
           mkdir -p release_assets
-          cp build/app/outputs/flutter-apk/app-release.apk "release_assets/checkpoints-${TAG}-android.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "release_assets/checkpoints-${TAG}-android.aab"
+          APK_NAME="checkpoints-${TAG}-android.apk"
+          AAB_NAME="checkpoints-${TAG}-android.aab"
+          cp build/app/outputs/flutter-apk/app-release.apk "release_assets/${APK_NAME}"
+          cp build/app/outputs/bundle/release/app-release.aab "release_assets/${AAB_NAME}"
           (
             cd release_assets
-            sha256sum "checkpoints-${TAG}-android.apk" "checkpoints-${TAG}-android.aab" > "checkpoints-${TAG}-checksums.sha256"
+            sha256sum "${APK_NAME}" "${AAB_NAME}" > "checkpoints-${TAG}-checksums.sha256"
           )
+          APK_SHA256=$(sha256sum "release_assets/${APK_NAME}" | awk '{print $1}')
+          APK_SIZE=$(stat -c%s "release_assets/${APK_NAME}")
+          APK_NAME="${APK_NAME}" APK_SHA256="${APK_SHA256}" APK_SIZE="${APK_SIZE}" python3 -c '
+          import json, os
+          manifest = {
+              "tag": os.environ["TAG"],
+              "versionName": os.environ["VERSION"],
+              "versionCode": int(os.environ["BUILD_NUMBER"]),
+              "apkName": os.environ["APK_NAME"],
+              "size": int(os.environ["APK_SIZE"]),
+              "sha256": os.environ["APK_SHA256"],
+              "notes": os.environ.get("CUSTOM_NOTES", "").strip(),
+          }
+          with open("release_assets/update.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          '
           ls -lh release_assets
 
       - name: Create GitHub Release
@@ -195,6 +216,7 @@ jobs:
             "release_assets/checkpoints-${TAG}-android.apk"
             "release_assets/checkpoints-${TAG}-android.aab"
             "release_assets/checkpoints-${TAG}-checksums.sha256"
+            "release_assets/update.json"
             --title "Checkpoints ${TAG}"
             --target "${GITHUB_REF_NAME}"
             --generate-notes

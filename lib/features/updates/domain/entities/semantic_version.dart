@@ -1,5 +1,6 @@
 /// Pure Dart Semantic Version parser and comparator supporting tags like
-/// `v1.2.3`, `1.2.3+4`, `v2.0.0-beta.1`, etc.
+/// `v1.2.3`, `1.2.3+4`, `v2.0.0-beta.1`, plus optional Android `buildNumber`
+/// (`versionCode`) comparison per the `app-self-updater` standard.
 class SemanticVersion implements Comparable<SemanticVersion> {
   const SemanticVersion({
     required this.major,
@@ -19,7 +20,7 @@ class SemanticVersion implements Comparable<SemanticVersion> {
     r'^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+(\d+))?$',
   );
 
-  static SemanticVersion? tryParse(String raw) {
+  static SemanticVersion? tryParse(String raw, {int? buildNumberOverride}) {
     final trimmed = raw.trim();
     final match = _pattern.firstMatch(trimmed);
     if (match == null) return null;
@@ -29,17 +30,37 @@ class SemanticVersion implements Comparable<SemanticVersion> {
       minor: int.parse(match.group(2)!),
       patch: int.parse(match.group(3)!),
       preRelease: match.group(4),
-      buildNumber:
-          match.group(5) != null ? int.tryParse(match.group(5)!) : null,
+      buildNumber: buildNumberOverride ??
+          (match.group(5) != null ? int.tryParse(match.group(5)!) : null),
     );
   }
+
+  SemanticVersion withBuildNumber(int? code) => SemanticVersion(
+        major: major,
+        minor: minor,
+        patch: patch,
+        preRelease: preRelease,
+        buildNumber: code,
+      );
 
   bool get isPreRelease => preRelease != null && preRelease!.isNotEmpty;
 
   String get display =>
       'v$major.$minor.$patch${isPreRelease ? '-$preRelease' : ''}';
 
-  bool isNewerThan(SemanticVersion other) => compareTo(other) > 0;
+  String get displayWithBuild =>
+      buildNumber != null ? '$display ($buildNumber)' : display;
+
+  /// Compares by numeric `buildNumber` (`versionCode`) first when both sides
+  /// provide a valid positive build number; otherwise falls back to SemVer.
+  bool isNewerThan(SemanticVersion other) {
+    final myCode = buildNumber;
+    final otherCode = other.buildNumber;
+    if (myCode != null && otherCode != null && myCode > 0 && otherCode > 0) {
+      return myCode > otherCode;
+    }
+    return compareTo(other) > 0;
+  }
 
   @override
   int compareTo(SemanticVersion other) {
@@ -85,11 +106,13 @@ class SemanticVersion implements Comparable<SemanticVersion> {
         other.major == major &&
         other.minor == minor &&
         other.patch == patch &&
-        other.preRelease == preRelease;
+        other.preRelease == preRelease &&
+        other.buildNumber == buildNumber;
   }
 
   @override
-  int get hashCode => Object.hash(major, minor, patch, preRelease);
+  int get hashCode =>
+      Object.hash(major, minor, patch, preRelease, buildNumber);
 
   @override
   String toString() => display;

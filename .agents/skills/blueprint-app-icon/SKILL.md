@@ -69,3 +69,10 @@ Always inspect the rendered `.png` with `read_file` after running the script:
   pnpm tauri icon <out>.png
   ```
 - **Web Favicon (`public/favicon.svg`):** Re-run with `--inset 12 --svg-only` if you want the squircle slightly larger in browser tabs, or copy `<out>.svg` directly to `public/favicon.svg`.
+- **Flutter / Android Adaptive Icons (`flutter_launcher_icons`):**
+  - Never pass the transparent-margin squircle directly to Android adaptive icons or iOS (`remove_alpha_ios: true`), and always set `adaptive_icon_foreground_inset: 0` in `pubspec.yaml` so `flutter_launcher_icons` does not double-shrink a pre-margined emblem.
+  - Export 3 platform assets from the exact same SVG emblem:
+    1. `app_icon.png`: full-bleed (`inset=0`, rim removed) for iOS and legacy Android.
+    2. `app_icon_background.png`: full-bleed blueprint grid scaled to `~0.74` around `(512,512)` so keyline circles align inside Android's `72dp / 108dp` visible viewport.
+    3. `app_icon_foreground.png`: transparent foreground emblem scaled to `~0.74` around `(512,512)` so bold shapes fill the visible circular and squircle launcher masks without clipping.
+
