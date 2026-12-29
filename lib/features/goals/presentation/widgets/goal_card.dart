@@ -19,6 +19,8 @@ class GoalCard extends StatelessWidget {
     required this.onQuickAdd,
     required this.onCustomAdd,
     this.showScopeLabel = false,
+    this.isPinnedWidget = false,
+    this.onPinWidget,
   });
 
   final Goal goal;
@@ -29,6 +31,8 @@ class GoalCard extends StatelessWidget {
   final void Function(double delta) onQuickAdd;
   final VoidCallback onCustomAdd;
   final bool showScopeLabel;
+  final bool isPinnedWidget;
+  final VoidCallback? onPinWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +107,26 @@ class GoalCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onPinWidget != null)
+                    IconButton(
+                      tooltip: isPinnedWidget
+                          ? 'Fijada en widget'
+                          : 'Pinnear meta en widget',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: Icon(
+                        isPinnedWidget
+                            ? Icons.push_pin_rounded
+                            : Icons.push_pin_outlined,
+                        size: 18,
+                        color: isPinnedWidget
+                            ? colors.primary
+                            : colors.onSurface.withValues(alpha: 0.45),
+                      ),
+                      onPressed: onPinWidget,
+                    ),
                   if (goal.isProgressBased && isDone)
                     TweenAnimationBuilder<double>(
                       tween: Tween<double>(begin: 0.6, end: 1.0),

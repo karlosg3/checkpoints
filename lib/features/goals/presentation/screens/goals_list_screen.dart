@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/motion/checkpoints_page_route.dart';
+import '../../../widgets/presentation/providers/home_widget_providers.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -56,6 +57,7 @@ class GoalsListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(checkpointsProvider);
+    final pinnedGoalId = ref.watch(pinnedWidgetGoalIdProvider);
     final scopeFilter = ref.watch(goalsListFilterProvider);
     final statusFilter = ref.watch(goalStatusFilterProvider);
     final selectedMonth = ref.watch(selectedMonthProvider);
@@ -340,6 +342,12 @@ class GoalsListScreen extends ConsumerWidget {
                             category: state.categoryById(goal.categoryId),
                             chainLength: state.chainFor(goal.chainId).length,
                             showScopeLabel: scopeFilter == GoalsListFilter.all,
+                            isPinnedWidget: pinnedGoalId == goal.id,
+                            onPinWidget: () => pinGoalAndCreateWidget(
+                              context: context,
+                              ref: ref,
+                              goal: goal,
+                            ),
                             onTap: () {
                               Navigator.of(context).push(
                                 checkpointsArrowRoute<void>(

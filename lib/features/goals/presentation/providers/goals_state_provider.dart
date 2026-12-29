@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../widgets/presentation/providers/home_widget_providers.dart';
 import '../../data/models/checkpoint_backup_model.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_category.dart';
@@ -131,11 +134,13 @@ class CheckpointsNotifier extends AsyncNotifier<CheckpointsState> {
       repo.getProgressEntries(),
     ]);
 
-    return CheckpointsState(
+    final loaded = CheckpointsState(
       goals: results[0] as List<Goal>,
       categories: results[1] as List<GoalCategory>,
       progressEntries: results[2] as List<ProgressEntry>,
     );
+    unawaited(syncHomeWidgetsFromRef(ref, overrideState: loaded));
+    return loaded;
   }
 
   Future<void> refresh() async {
@@ -199,6 +204,9 @@ class CheckpointsNotifier extends AsyncNotifier<CheckpointsState> {
   Future<void> deleteGoal(String goalId) async {
     final repo = ref.read(goalsRepositoryProvider);
     await repo.deleteGoal(goalId);
+    if (ref.read(pinnedWidgetGoalIdProvider) == goalId) {
+      await ref.read(pinnedWidgetGoalIdProvider.notifier).unpin();
+    }
     await refresh();
   }
 
@@ -262,6 +270,7 @@ class SelectedMonthNotifier extends Notifier<int> {
   void selectMonth(int month) {
     if (month >= 1 && month <= 12) {
       state = month;
+      unawaited(syncHomeWidgetsFromRef(ref, overrideMonth: month));
     }
   }
 }

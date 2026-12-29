@@ -6,6 +6,7 @@ import '../../../../core/motion/checkpoints_arrow_widgets.dart';
 import '../../../../core/motion/checkpoints_page_route.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/blueprint_background.dart';
+import '../../../widgets/presentation/providers/home_widget_providers.dart';
 import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_enums.dart';
 import '../providers/goals_state_provider.dart';
@@ -25,6 +26,7 @@ class GoalDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(checkpointsProvider);
+    final pinnedGoalId = ref.watch(pinnedWidgetGoalIdProvider);
 
     return BlueprintBackground(
       child: asyncState.when(
@@ -44,6 +46,7 @@ class GoalDetailScreen extends ConsumerWidget {
             );
           }
 
+          final isPinned = pinnedGoalId == goal.id;
           final category = state.categoryById(goal.categoryId);
           final chain = state.chainFor(goal.chainId);
           final entries = state.entriesForGoal(goal.id);
@@ -62,6 +65,20 @@ class GoalDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text('Checkpoint #${goal.chainOrder}'),
             actions: [
+              IconButton(
+                tooltip: isPinned
+                    ? 'Fijada en widget (agregar widget)'
+                    : 'Pinnear meta en widget',
+                icon: Icon(
+                  isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                  color: isPinned ? colors.primary : null,
+                ),
+                onPressed: () => pinGoalAndCreateWidget(
+                  context: context,
+                  ref: ref,
+                  goal: goal,
+                ),
+              ),
               IconButton(
                 tooltip: 'Editar meta',
                 icon: const Icon(Icons.edit_outlined),
@@ -101,6 +118,23 @@ class GoalDetailScreen extends ConsumerWidget {
                               context,
                               ref,
                               goal,
+                            ),
+                          ),
+                          ActionChip(
+                            avatar: Icon(
+                              isPinned
+                                  ? Icons.push_pin_rounded
+                                  : Icons.push_pin_outlined,
+                              size: 15,
+                              color: isPinned ? colors.primary : null,
+                            ),
+                            label: Text(
+                              isPinned ? 'Fijada en widget' : 'Pinnear meta',
+                            ),
+                            onPressed: () => pinGoalAndCreateWidget(
+                              context: context,
+                              ref: ref,
+                              goal: goal,
                             ),
                           ),
                           if (goal.isCompleted)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_year_label">Meta del Año</string>
+    <string name="widget_year_desc">Muestra tu gran Meta del Año 2027 siempre a la vista.</string>
+    <string name="widget_month_label">Meta del Mes</string>
+    <string name="widget_month_desc">Muestra tu meta principal del mes actual en 2027.</string>
+    <string name="widget_pinned_label">Meta Fijada</string>
+    <string name="widget_pinned_desc">Muestra cualquier Checkpoint que hayas fijado con Pinnear meta.</string>
+</resources>

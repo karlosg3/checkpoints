@@ -37,5 +37,29 @@ class MainActivity : FlutterActivity() {
                     result.error("UPDATER_ERROR", e.message, null)
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "checkpoints/widgets")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "syncWidgets" -> {
+                            val payload = call.arguments as? Map<*, *>
+                            if (payload != null) {
+                                CheckpointsWidgetManager.syncWidgets(this, payload)
+                            }
+                            result.success(null)
+                        }
+                        "requestPinWidget" -> {
+                            val kind = call.arguments as? String
+                                ?: CheckpointsWidgetManager.SLOT_PINNED
+                            val requested = CheckpointsWidgetManager.requestPinWidget(this, kind)
+                            result.success(requested)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("WIDGET_ERROR", e.message, null)
+                }
+            }
     }
 }
