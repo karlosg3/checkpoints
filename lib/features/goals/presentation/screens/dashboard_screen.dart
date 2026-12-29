@@ -16,8 +16,9 @@ import '../widgets/month_goal_hero_card.dart';
 import '../widgets/year_goal_hero_card.dart';
 import 'goal_detail_screen.dart';
 
-/// Focused main screen showing exclusively the Year Goal (2027) and the
-/// featured Month Goal over the architectural blueprint background.
+/// Full-screen architectural canvas displaying the 2027 Year Goal and the
+/// featured Month Goal edge-to-edge over the blueprint background without
+/// boxed cards.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({
     super.key,
@@ -104,92 +105,117 @@ class DashboardScreen extends ConsumerWidget {
 
           return RefreshIndicator(
             onRefresh: () => ref.read(checkpointsProvider.notifier).refresh(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-              children: [
-                const UpdateAvailableBanner(),
-                YearGoalHeroCard(
-                  year: state.selectedYear,
-                  goal: yearGoal,
-                  category: yearGoalCategory,
-                  chainLength: yearGoalChainLength,
-                  onCreateYearGoal: () {
-                    showCreateGoalSheet(
-                      context: context,
-                      initialScope: GoalScope.year,
-                    );
-                  },
-                  onOpenGoal: yearGoal == null
-                      ? null
-                      : () => _openDetail(context, yearGoal),
-                  onQuickAdd: yearGoal == null
-                      ? null
-                      : () => GoalActionHelpers.handleCustomProgressSheet(
-                            context: context,
-                            ref: ref,
-                            goal: yearGoal,
-                          ),
-                  onToggleComplete: yearGoal == null
-                      ? null
-                      : () => GoalActionHelpers.handleToggleComplete(
-                            context: context,
-                            ref: ref,
-                            goal: yearGoal,
-                          ),
-                  onCreateConsequent: yearGoal == null
-                      ? null
-                      : () => showCreateGoalSheet(
-                            context: context,
-                            parentGoalForConsequent: yearGoal,
-                          ),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: UpdateAvailableBanner(),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                MonthGoalHeroCard(
-                  year: state.selectedYear,
-                  month: selectedMonth,
-                  goal: featuredMonthGoal,
-                  category: monthGoalCategory,
-                  chainLength: monthGoalChainLength,
-                  extraGoalsCount: extraMonthGoals,
-                  onPreviousMonth: () {
-                    final prev = selectedMonth > 1 ? selectedMonth - 1 : 12;
-                    ref.read(selectedMonthProvider.notifier).selectMonth(prev);
-                  },
-                  onNextMonth: () {
-                    final next = selectedMonth < 12 ? selectedMonth + 1 : 1;
-                    ref.read(selectedMonthProvider.notifier).selectMonth(next);
-                  },
-                  onCreateMonthGoal: () {
-                    showCreateGoalSheet(
-                      context: context,
-                      initialScope: GoalScope.month,
-                      initialMonth: selectedMonth,
-                    );
-                  },
-                  onOpenGoal: featuredMonthGoal == null
-                      ? null
-                      : () => _openDetail(context, featuredMonthGoal),
-                  onQuickAdd: featuredMonthGoal == null
-                      ? null
-                      : () => GoalActionHelpers.handleCustomProgressSheet(
-                            context: context,
-                            ref: ref,
-                            goal: featuredMonthGoal,
-                          ),
-                  onToggleComplete: featuredMonthGoal == null
-                      ? null
-                      : () => GoalActionHelpers.handleToggleComplete(
-                            context: context,
-                            ref: ref,
-                            goal: featuredMonthGoal,
-                          ),
-                  onCreateConsequent: featuredMonthGoal == null
-                      ? null
-                      : () => showCreateGoalSheet(
-                            context: context,
-                            parentGoalForConsequent: featuredMonthGoal,
-                          ),
-                  onViewAllInList: onOpenGoalsList,
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: YearGoalHeroCard(
+                          year: state.selectedYear,
+                          goal: yearGoal,
+                          category: yearGoalCategory,
+                          chainLength: yearGoalChainLength,
+                          onCreateYearGoal: () {
+                            showCreateGoalSheet(
+                              context: context,
+                              initialScope: GoalScope.year,
+                            );
+                          },
+                          onOpenGoal: yearGoal == null
+                              ? null
+                              : () => _openDetail(context, yearGoal),
+                          onQuickAdd: yearGoal == null
+                              ? null
+                              : () =>
+                                  GoalActionHelpers.handleCustomProgressSheet(
+                                    context: context,
+                                    ref: ref,
+                                    goal: yearGoal,
+                                  ),
+                          onToggleComplete: yearGoal == null
+                              ? null
+                              : () => GoalActionHelpers.handleToggleComplete(
+                                    context: context,
+                                    ref: ref,
+                                    goal: yearGoal,
+                                  ),
+                          onCreateConsequent: yearGoal == null
+                              ? null
+                              : () => showCreateGoalSheet(
+                                    context: context,
+                                    parentGoalForConsequent: yearGoal,
+                                  ),
+                        ),
+                      ),
+                      const _BlueprintHorizonDivider(),
+                      Expanded(
+                        child: MonthGoalHeroCard(
+                          year: state.selectedYear,
+                          month: selectedMonth,
+                          goal: featuredMonthGoal,
+                          category: monthGoalCategory,
+                          chainLength: monthGoalChainLength,
+                          extraGoalsCount: extraMonthGoals,
+                          onPreviousMonth: () {
+                            final prev =
+                                selectedMonth > 1 ? selectedMonth - 1 : 12;
+                            ref
+                                .read(selectedMonthProvider.notifier)
+                                .selectMonth(prev);
+                          },
+                          onNextMonth: () {
+                            final next =
+                                selectedMonth < 12 ? selectedMonth + 1 : 1;
+                            ref
+                                .read(selectedMonthProvider.notifier)
+                                .selectMonth(next);
+                          },
+                          onCreateMonthGoal: () {
+                            showCreateGoalSheet(
+                              context: context,
+                              initialScope: GoalScope.month,
+                              initialMonth: selectedMonth,
+                            );
+                          },
+                          onOpenGoal: featuredMonthGoal == null
+                              ? null
+                              : () => _openDetail(context, featuredMonthGoal),
+                          onQuickAdd: featuredMonthGoal == null
+                              ? null
+                              : () =>
+                                  GoalActionHelpers.handleCustomProgressSheet(
+                                    context: context,
+                                    ref: ref,
+                                    goal: featuredMonthGoal,
+                                  ),
+                          onToggleComplete: featuredMonthGoal == null
+                              ? null
+                              : () => GoalActionHelpers.handleToggleComplete(
+                                    context: context,
+                                    ref: ref,
+                                    goal: featuredMonthGoal,
+                                  ),
+                          onCreateConsequent: featuredMonthGoal == null
+                              ? null
+                              : () => showCreateGoalSheet(
+                                    context: context,
+                                    parentGoalForConsequent: featuredMonthGoal,
+                                  ),
+                          onViewAllInList: onOpenGoalsList,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -203,6 +229,60 @@ class DashboardScreen extends ConsumerWidget {
     Navigator.of(context).push(
       checkpointsArrowRoute<void>(
         builder: (_) => GoalDetailScreen(goalId: goal.id),
+      ),
+    );
+  }
+}
+
+/// Subtle architectural blueprint hairline separating the Year horizon above
+/// from the Monthly focus below without enclosing either in a boxed card.
+class _BlueprintHorizonDivider extends StatelessWidget {
+  const _BlueprintHorizonDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final lineColor = colors.onSurface.withValues(alpha: 0.14);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    lineColor.withValues(alpha: 0.0),
+                    lineColor,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Icon(
+              Icons.north_east_rounded,
+              size: 14,
+              color: colors.primary.withValues(alpha: 0.72),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    lineColor,
+                    lineColor.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

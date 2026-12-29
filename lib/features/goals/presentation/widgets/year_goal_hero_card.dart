@@ -6,6 +6,8 @@ import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_category.dart';
 import 'category_badge.dart';
 
+/// Borderless full-bleed Year Goal section rendered directly on top of the
+/// Checkpoints architectural blueprint canvas.
 class YearGoalHeroCard extends StatelessWidget {
   const YearGoalHeroCard({
     super.key,
@@ -34,65 +36,33 @@ class YearGoalHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     if (goal == null || category == null) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    const Color(0xFF23322D).withValues(alpha: 0.94),
-                    const Color(0xFF232732).withValues(alpha: 0.94),
-                  ]
-                : [
-                    const Color(0xFFECFDF5).withValues(alpha: 0.96),
-                    const Color(0xFFFFFFFF).withValues(alpha: 0.96),
-                  ],
-          ),
-          border: Border.all(
-            color: colors.primary.withValues(alpha: 0.35),
-            width: 1.2,
-          ),
-        ),
-        padding: const EdgeInsets.all(20),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.auto_awesome_rounded, color: colors.primary, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'META DEL AÑO $year',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                    color: colors.primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            _YearEyebrow(year: year),
+            const SizedBox(height: 14),
             Text(
-              'Define tu gran Checkpoint de $year',
-              style: theme.textTheme.titleLarge?.copyWith(
+              'Define tu gran\nCheckpoint de $year',
+              style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
+                letterSpacing: -0.8,
+                height: 1.12,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
             Text(
-              'Tu meta principal del año se mantendrá siempre visible aquí como tu brújula.',
+              'Tu meta principal del año vive aquí a pantalla completa como tu brújula.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurface.withValues(alpha: 0.72),
+                height: 1.45,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: onCreateYearGoal,
               icon: const Icon(Icons.add_rounded),
@@ -107,57 +77,28 @@ class YearGoalHeroCard extends StatelessWidget {
     final activeCategory = category!;
     final isDone = activeGoal.isCompleted;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  const Color(0xFF22332D).withValues(alpha: 0.94),
-                  const Color(0xFF232732).withValues(alpha: 0.94),
-                ]
-              : [
-                  const Color(0xFFEFFDF5).withValues(alpha: 0.96),
-                  const Color(0xFFFFFFFF).withValues(alpha: 0.96),
-                ],
-        ),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.42),
-          width: 1.2,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onOpenGoal,
+        splashColor: colors.primary.withValues(alpha: 0.08),
+        highlightColor: colors.primary.withValues(alpha: 0.04),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.flag_rounded, color: colors.primary, size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    'META DEL AÑO $year',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.1,
-                      color: colors.primary,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (chainLength > 1 || activeGoal.isConsequent)
-                    ChainBadge(
-                      order: activeGoal.chainOrder,
-                      totalInChain: chainLength,
-                    ),
-                ],
+              _YearEyebrow(
+                year: year,
+                trailing: (chainLength > 1 || activeGoal.isConsequent)
+                    ? ChainBadge(
+                        order: activeGoal.chainOrder,
+                        totalInChain: chainLength,
+                      )
+                    : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -166,34 +107,36 @@ class YearGoalHeroCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         CategoryBadge(category: activeCategory, compact: true),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Text(
                           activeGoal.title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
+                          style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
+                            letterSpacing: -0.7,
+                            height: 1.12,
                           ),
                         ),
                         if (activeGoal.description != null &&
                             activeGoal.description!.isNotEmpty) ...[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Text(
                             activeGoal.description!,
-                            maxLines: 2,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.72),
+                              color: colors.onSurface.withValues(alpha: 0.74),
+                              height: 1.4,
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   CheckpointsOrbitProgress(
                     progress: activeGoal.progressRatio,
                     accentColor: colors.primary,
-                    size: 74,
+                    size: 88,
                     centerLabel: AppFormatters.formatPercent(
                       activeGoal.rawProgressPercent,
                     ),
@@ -201,7 +144,7 @@ class YearGoalHeroCard extends StatelessWidget {
                 ],
               ),
               if (activeGoal.isProgressBased) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -224,14 +167,14 @@ class YearGoalHeroCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 CheckpointsArrowProgressBar(
                   progress: activeGoal.progressRatio,
                   accentColor: colors.primary,
-                  height: 10,
+                  height: 11,
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Wrap(
                 spacing: 10,
                 runSpacing: 8,
@@ -265,6 +208,45 @@ class YearGoalHeroCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _YearEyebrow extends StatelessWidget {
+  const _YearEyebrow({
+    required this.year,
+    this.trailing,
+  });
+
+  final int year;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'META DEL AÑO $year',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.4,
+            color: colors.primary,
+          ),
+        ),
+        const Spacer(),
+        ?trailing,
+      ],
     );
   }
 }

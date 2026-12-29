@@ -7,6 +7,8 @@ import '../../domain/entities/goal.dart';
 import '../../domain/entities/goal_category.dart';
 import 'category_badge.dart';
 
+/// Borderless full-bleed Month Goal section rendered directly on top of the
+/// Checkpoints architectural blueprint canvas.
 class MonthGoalHeroCard extends StatelessWidget {
   const MonthGoalHeroCard({
     super.key,
@@ -45,35 +47,13 @@ class MonthGoalHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final monthLabel = AppConstants.monthName(month).toUpperCase();
 
-    final cardDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: isDark
-            ? [
-                const Color(0xFF282D3A).withValues(alpha: 0.94),
-                const Color(0xFF222630).withValues(alpha: 0.94),
-              ]
-            : [
-                const Color(0xFFF8FAFC).withValues(alpha: 0.96),
-                const Color(0xFFFFFFFF).withValues(alpha: 0.96),
-              ],
-      ),
-      border: Border.all(
-        color: colors.outline.withValues(alpha: 0.95),
-        width: 1.2,
-      ),
-    );
-
     if (goal == null || category == null) {
-      return Container(
-        decoration: cardDecoration,
-        padding: const EdgeInsets.all(20),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 92),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _MonthHeaderRow(
@@ -82,22 +62,24 @@ class MonthGoalHeroCard extends StatelessWidget {
               onPreviousMonth: onPreviousMonth,
               onNextMonth: onNextMonth,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               'Define tu Meta de ${AppConstants.monthName(month)}',
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
+                letterSpacing: -0.5,
+                height: 1.15,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
-              'Mantén visible aquí tu foco principal del mes actual.',
+              'Mantén desplegado aquí tu foco principal de este mes.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurface.withValues(alpha: 0.72),
+                height: 1.45,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             FilledButton.tonalIcon(
               onPressed: onCreateMonthGoal,
               icon: const Icon(Icons.add_rounded),
@@ -114,14 +96,16 @@ class MonthGoalHeroCard extends StatelessWidget {
     final isDone = activeGoal.isCompleted;
     final accentColor = isDone ? colors.primary : categoryColor;
 
-    return Container(
-      decoration: cardDecoration,
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onOpenGoal,
+        splashColor: accentColor.withValues(alpha: 0.08),
+        highlightColor: accentColor.withValues(alpha: 0.04),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 92),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _MonthHeaderRow(
@@ -136,7 +120,7 @@ class MonthGoalHeroCard extends StatelessWidget {
                       )
                     : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -145,34 +129,36 @@ class MonthGoalHeroCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         CategoryBadge(category: activeCategory, compact: true),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Text(
                           activeGoal.title,
-                          style: theme.textTheme.titleLarge?.copyWith(
+                          style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                            letterSpacing: -0.5,
+                            height: 1.15,
                           ),
                         ),
                         if (activeGoal.description != null &&
                             activeGoal.description!.isNotEmpty) ...[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Text(
                             activeGoal.description!,
-                            maxLines: 2,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.72),
+                              color: colors.onSurface.withValues(alpha: 0.74),
+                              height: 1.4,
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   CheckpointsOrbitProgress(
                     progress: activeGoal.progressRatio,
                     accentColor: accentColor,
-                    size: 74,
+                    size: 82,
                     centerLabel: AppFormatters.formatPercent(
                       activeGoal.rawProgressPercent,
                     ),
@@ -180,7 +166,7 @@ class MonthGoalHeroCard extends StatelessWidget {
                 ],
               ),
               if (activeGoal.isProgressBased) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -203,14 +189,14 @@ class MonthGoalHeroCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 CheckpointsArrowProgressBar(
                   progress: activeGoal.progressRatio,
                   accentColor: accentColor,
                   height: 10,
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Wrap(
                 spacing: 10,
                 runSpacing: 8,
@@ -242,7 +228,7 @@ class MonthGoalHeroCard extends StatelessWidget {
                 ],
               ),
               if (extraGoalsCount > 0) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 InkWell(
                   onTap: onViewAllInList,
                   borderRadius: BorderRadius.circular(8),
@@ -300,17 +286,17 @@ class _MonthHeaderRow extends StatelessWidget {
         Icon(
           Icons.calendar_month_rounded,
           color: colors.primary,
-          size: 17,
+          size: 16,
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             'META DEL MES · $monthLabel $year',
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              letterSpacing: 1.0,
+              letterSpacing: 1.3,
               color: colors.onSurface.withValues(alpha: 0.78),
             ),
           ),
@@ -323,16 +309,16 @@ class _MonthHeaderRow extends StatelessWidget {
           tooltip: 'Mes anterior',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          icon: const Icon(Icons.chevron_left_rounded, size: 20),
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+          icon: const Icon(Icons.chevron_left_rounded, size: 22),
           onPressed: onPreviousMonth,
         ),
         IconButton(
           tooltip: 'Mes siguiente',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          icon: const Icon(Icons.chevron_right_rounded, size: 20),
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+          icon: const Icon(Icons.chevron_right_rounded, size: 22),
           onPressed: onNextMonth,
         ),
       ],
