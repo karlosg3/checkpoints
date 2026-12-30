@@ -1,19 +1,13 @@
-name: Publish Release (Manual)
+name: Release Android (Manual)
 
-# Strictly manual release workflow: runs ONLY when triggered explicitly
-# from GitHub Actions -> "Publish Release (Manual)" -> "Run workflow".
+# Estándar unificado de release móvil:
+# - Solo ejecución manual (workflow_dispatch).
+# - pubspec.yaml es la única fuente de verdad (version: X.Y.Z+N).
+# - Nunca hace commit ni push a main.
+# - Opcionalmente publica también en Neon Object Storage (bucket `versiones`).
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Versión SemVer a publicar (ej. 1.0.1 o 1.1.0, sin prefijo v)"
-        required: true
-        type: string
-      build_number:
-        description: "Número de build Android (opcional; usa run_number si se deja vacío)"
-        required: false
-        default: ""
-        type: string
       release_notes:
         description: "Notas destacadas de esta actualización (opcional)"
         required: false
@@ -29,22 +23,30 @@ on:
         required: false
         default: false
         type: boolean
-      bump_pubspec:
-        description: "Actualizar version en pubspec.yaml y hacer commit antes de crear el tag"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: checkpoints-manual-release
+  group: mobile-release-${{ github.event.repository.name }}
   cancel-in-progress: false
 
+env:
+  # --- Configuración por app (única sección que varía entre proyectos) ---
+  APP_SLUG: "checkpoints"
+  APP_TITLE: "Checkpoints"
+  FLUTTER_CHANNEL: "stable"
+  FLUTTER_VERSION: "3.50.4"      # Fijar versión exacta ("" = última del canal)
+  BUILD_AAB: "true"              # "true" para compilar también App Bundle (.aab)
+  RUN_FORMAT_CHECK: "false"      # "true" para exigir `dart format` limpio
+  ANALYZE_FLAGS: ""              # Ej. "--no-fatal-infos"
+  APK_TARGET_PLATFORM: ""        # Ej. "android-arm64" (vacío = APK universal)
+  USE_DART_DEFINE_NEON: "false"  # "true" si usa --dart-define-from-file=config/neon.json
+  PUBLISH_TO_NEON: "false"       # "true" para subir APK + ultima.json al bucket `versiones`
+
 jobs:
-  build-and-publish:
-    name: Build Signed Android Release & Publish GitHub Release
+  release:
+    name: Build Signed Android Release & Publish
     runs-on: ubuntu-latest
 
     steps:
@@ -53,37 +55,72 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate version and resolve build metadata
+      - name: Read and validate version from pubspec.yaml
         id: meta
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+        shell: bash
         run: |
-          VERSION="${INPUT_VERSION#v}"
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::La versión '$INPUT_VERSION' no es SemVer válida (ej. 1.1.0 o 1.2.0-beta.1)."
+          set -euo pipefail
+          raw_version=$(awk -F': ' '/^version:/ {print $2; exit}' pubspec.yaml | tr -d '[:space:]')
+          if [[ ! "$raw_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)\+([0-9]+)$ ]]; then
+            echo "::error::Formato de version inválido en pubspec.yaml: '$raw_version' (esperado X.Y.Z+N)."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          build_number="${BASH_REMATCH[3]}"
+          if [[ "$build_number" -le 0 ]]; then
+            echo "::error::versionCode debe ser un entero positivo (recibido: '$build_number')."
+            exit 1
+          fi
+          tag="v${version}"
+
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "::error::El tag ${tag} ya existe. Sube version en pubspec.yaml y haz commit a main antes de publicar."
             exit 1
           fi
 
-          TAG="v${VERSION}"
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "::error::El tag ${TAG} ya existe. Usa una versión nueva."
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${build_number}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APP_SLUG}-${tag}-android.apk" >> "$GITHUB_OUTPUT"
+          echo "aab_name=${APP_SLUG}-${tag}-android.aab" >> "$GITHUB_OUTPUT"
+          echo "Preparing ${APP_TITLE} ${tag} (versionCode ${build_number}) from ${GITHUB_SHA}"
+
+      - name: Validate signing setup and required secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          NEON_DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+          NEON_S3_ENDPOINT: ${{ secrets.NEON_STORAGE_ENDPOINT }}
+          NEON_S3_REGION: ${{ secrets.NEON_STORAGE_REGION }}
+          NEON_S3_KEY_ID: ${{ secrets.NEON_STORAGE_KEY_ID }}
+          NEON_S3_SECRET: ${{ secrets.NEON_STORAGE_SECRET }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 STORE_PASS KEY_ALIAS KEY_PASS; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Faltan secretos de firma Android (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+              exit 1
+            fi
+          done
+
+          gradle_file="android/app/build.gradle.kts"
+          [[ -f "$gradle_file" ]] || gradle_file="android/app/build.gradle"
+          if ! grep -qE "key\.properties|ANDROID_KEYSTORE_PATH" "$gradle_file"; then
+            echo "::error::${gradle_file} no tiene configurada firma release (key.properties o ANDROID_KEYSTORE_PATH). Configúrala antes de publicar para evitar APKs firmados con debug."
             exit 1
           fi
 
-          BUILD_NUM="${INPUT_BUILD_NUMBER}"
-          if [[ -z "$BUILD_NUM" ]]; then
-            BUILD_NUM="${GITHUB_RUN_NUMBER}"
+          if [[ "$USE_DART_DEFINE_NEON" == "true" || "$PUBLISH_TO_NEON" == "true" ]]; then
+            for name in NEON_DB_URL NEON_S3_ENDPOINT NEON_S3_REGION NEON_S3_KEY_ID NEON_S3_SECRET; do
+              if [[ -z "${!name:-}" ]]; then
+                echo "::error::Faltan secretos de Neon (NEON_DATABASE_URL, NEON_STORAGE_ENDPOINT, NEON_STORAGE_REGION, NEON_STORAGE_KEY_ID, NEON_STORAGE_SECRET)."
+                exit 1
+              fi
+            done
           fi
-          if [[ ! "$BUILD_NUM" =~ ^[0-9]+$ ]]; then
-            echo "::error::build_number debe ser un entero positivo (recibido: '$BUILD_NUM')."
-            exit 1
-          fi
-
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
-          echo "Preparing signed release ${TAG} (build ${BUILD_NUM})"
 
       - name: Setup Java 17
         uses: actions/setup-java@v5
@@ -91,149 +128,307 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Flutter (stable)
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Static analysis & test suite
+      - name: Format, analyze and test
+        shell: bash
         run: |
-          flutter analyze
+          set -euo pipefail
+          if [[ "$RUN_FORMAT_CHECK" == "true" ]]; then
+            dart format --output=none --set-exit-if-changed lib test
+          fi
+          analyze_cmd=(flutter analyze)
+          if [[ -n "$ANALYZE_FLAGS" ]]; then
+            read -r -a extra_flags <<< "$ANALYZE_FLAGS"
+            analyze_cmd+=("${extra_flags[@]}")
+          fi
+          "${analyze_cmd[@]}"
           flutter test
 
-      - name: Bump pubspec.yaml version (optional)
-        if: ${{ inputs.bump_pubspec }}
-        env:
-          VERSION: ${{ steps.meta.outputs.version }}
-          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
-        run: |
-          python3 -c '
-          import os, re
-          version = os.environ["VERSION"]
-          build_num = os.environ["BUILD_NUMBER"]
-          with open("pubspec.yaml", "r", encoding="utf-8") as f:
-              text = f.read()
-          updated, count = re.subn(
-              r"^version:\s*.*$",
-              f"version: {version}+{build_num}",
-              text,
-              count=1,
-              flags=re.MULTILINE,
-          )
-          assert count == 1, "Could not locate version field in pubspec.yaml"
-          with open("pubspec.yaml", "w", encoding="utf-8") as f:
-              f.write(updated)
-          '
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet pubspec.yaml; then
-            git add pubspec.yaml
-            git commit -m "chore(release): bump version to v${VERSION}+${BUILD_NUMBER}"
-            git push origin HEAD
-          fi
-
-      - name: Decode Android release signing keystore
+      - name: Prepare Android signing and optional Neon config
+        shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          NEON_STORAGE_ENDPOINT: ${{ secrets.NEON_STORAGE_ENDPOINT }}
+          NEON_STORAGE_REGION: ${{ secrets.NEON_STORAGE_REGION }}
+          NEON_STORAGE_KEY_ID: ${{ secrets.NEON_STORAGE_KEY_ID }}
+          NEON_STORAGE_SECRET: ${{ secrets.NEON_STORAGE_SECRET }}
         run: |
-          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASS" || -z "$KEY_PASS" || -z "$KEY_ALIAS" ]]; then
-            echo "::error::Faltan secrets de firma Android (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS)."
-            exit 1
-          fi
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/checkpoints-release.jks
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=checkpoints-release.jks\n' \
-            "$STORE_PASS" "$KEY_PASS" "$KEY_ALIAS" > android/key.properties
+          set -euo pipefail
+          keystore_path="${RUNNER_TEMP}/release.jks"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\n\r ' | base64 --decode > "$keystore_path"
+          cat > android/key.properties <<EOF
+          storePassword=${STORE_PASS}
+          keyPassword=${KEY_PASS}
+          keyAlias=${KEY_ALIAS}
+          storeFile=${keystore_path}
+          EOF
 
-      - name: Build Signed Android APK & App Bundle (Release)
+          if [[ "$USE_DART_DEFINE_NEON" == "true" ]]; then
+            mkdir -p config
+            python3 -c '
+          import json, os
+          cfg = {
+              "NEON_DATABASE_URL": os.environ["NEON_DATABASE_URL"],
+              "NEON_STORAGE_ENDPOINT": os.environ["NEON_STORAGE_ENDPOINT"],
+              "NEON_STORAGE_REGION": os.environ["NEON_STORAGE_REGION"],
+              "NEON_STORAGE_KEY_ID": os.environ["NEON_STORAGE_KEY_ID"],
+              "NEON_STORAGE_SECRET": os.environ["NEON_STORAGE_SECRET"],
+          }
+          with open("config/neon.json", "w", encoding="utf-8") as f:
+              json.dump(cfg, f, ensure_ascii=False, indent=2)
+          '
+          fi
+
+      - name: Build signed Android release
+        shell: bash
         env:
+          REQUIRE_RELEASE_SIGNING: "true"
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SELFCARE_DATABASE_URL: ${{ secrets.SELFCARE_DATABASE_URL }}
+          NEON_STORAGE_ENDPOINT: ${{ secrets.NEON_STORAGE_ENDPOINT }}
+          NEON_STORAGE_REGION: ${{ secrets.NEON_STORAGE_REGION }}
+          NEON_STORAGE_BUCKET: ${{ secrets.NEON_STORAGE_BUCKET }}
+          NEON_STORAGE_ACCESS_KEY_ID: ${{ secrets.NEON_STORAGE_ACCESS_KEY_ID }}
+          NEON_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.NEON_STORAGE_SECRET_ACCESS_KEY }}
+          RELEASES_READ_TOKEN: ${{ secrets.RELEASES_READ_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
           BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
         run: |
-          flutter build apk --release \
-            --build-name="${VERSION}" \
-            --build-number="${BUILD_NUMBER}"
-          flutter build appbundle --release \
-            --build-name="${VERSION}" \
-            --build-number="${BUILD_NUMBER}"
+          set -euo pipefail
+          common_args=(
+            "--build-name=${VERSION}"
+            "--build-number=${BUILD_NUMBER}"
+          )
+          if [[ "$USE_DART_DEFINE_NEON" == "true" ]]; then
+            common_args+=("--dart-define-from-file=config/neon.json")
+          fi
 
-      - name: Cleanup signing files
+          apk_args=(build apk --release "${common_args[@]}")
+          if [[ -n "$APK_TARGET_PLATFORM" ]]; then
+            apk_args+=("--target-platform=${APK_TARGET_PLATFORM}")
+          fi
+          flutter "${apk_args[@]}"
+
+          if [[ "$BUILD_AAB" == "true" ]]; then
+            flutter build appbundle --release "${common_args[@]}"
+          fi
+
+      - name: Cleanup signing and temporary config files
         if: always()
-        run: |
-          rm -f android/app/checkpoints-release.jks android/key.properties
+        run: rm -f "${RUNNER_TEMP}/release.jks" android/key.properties config/neon.json
 
-      - name: Package release assets, update.json & SHA-256 checksums
+      - name: Package release assets, checksum and manifests
+        shell: bash
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VERSION: ${{ steps.meta.outputs.version }}
           BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          AAB_NAME: ${{ steps.meta.outputs.aab_name }}
           CUSTOM_NOTES: ${{ inputs.release_notes }}
         run: |
+          set -euo pipefail
           mkdir -p release_assets
-          APK_NAME="checkpoints-${TAG}-android.apk"
-          AAB_NAME="checkpoints-${TAG}-android.aab"
           cp build/app/outputs/flutter-apk/app-release.apk "release_assets/${APK_NAME}"
-          cp build/app/outputs/bundle/release/app-release.aab "release_assets/${AAB_NAME}"
-          (
-            cd release_assets
-            sha256sum "${APK_NAME}" "${AAB_NAME}" > "checkpoints-${TAG}-checksums.sha256"
-          )
-          APK_SHA256=$(sha256sum "release_assets/${APK_NAME}" | awk '{print $1}')
-          APK_SIZE=$(stat -c%s "release_assets/${APK_NAME}")
-          APK_NAME="${APK_NAME}" APK_SHA256="${APK_SHA256}" APK_SIZE="${APK_SIZE}" python3 -c '
+          sha256=$(sha256sum "release_assets/${APK_NAME}" | awk '{print $1}')
+          printf '%s  %s\n' "$sha256" "$APK_NAME" > "release_assets/${APK_NAME}.sha256"
+
+          if [[ "$BUILD_AAB" == "true" ]]; then
+            cp build/app/outputs/bundle/release/app-release.aab "release_assets/${AAB_NAME}"
+            (
+              cd release_assets
+              sha256sum "${AAB_NAME}" >> "${APK_NAME}.sha256"
+            )
+          fi
+
+          APK_SHA256="$sha256" APK_SIZE=$(stat -c%s "release_assets/${APK_NAME}") python3 -c '
           import json, os
-          manifest = {
+          notes = os.environ.get("CUSTOM_NOTES", "").strip()
+          update_manifest = {
               "tag": os.environ["TAG"],
               "versionName": os.environ["VERSION"],
               "versionCode": int(os.environ["BUILD_NUMBER"]),
               "apkName": os.environ["APK_NAME"],
               "size": int(os.environ["APK_SIZE"]),
               "sha256": os.environ["APK_SHA256"],
-              "notes": os.environ.get("CUSTOM_NOTES", "").strip(),
+              "notes": notes,
           }
           with open("release_assets/update.json", "w", encoding="utf-8") as f:
-              json.dump(manifest, f, ensure_ascii=False, indent=2)
+              json.dump(update_manifest, f, ensure_ascii=False, indent=2)
+
+          if os.environ.get("PUBLISH_TO_NEON") == "true":
+              neon_manifest = {
+                  "code": int(os.environ["BUILD_NUMBER"]),
+                  "name": os.environ["VERSION"],
+                  "fileName": os.environ["APK_NAME"],
+                  "size": int(os.environ["APK_SIZE"]),
+                  "sha256": os.environ["APK_SHA256"],
+                  "notes": notes,
+              }
+              with open("release_assets/ultima.json", "w", encoding="utf-8") as f:
+                  json.dump(neon_manifest, f, ensure_ascii=False, indent=2)
           '
           ls -lh release_assets
 
+      - name: Publish APK and ultima.json to Neon Object Storage
+        if: env.PUBLISH_TO_NEON == 'true'
+        env:
+          NEON_STORAGE_ENDPOINT: ${{ secrets.NEON_STORAGE_ENDPOINT }}
+          NEON_STORAGE_REGION: ${{ secrets.NEON_STORAGE_REGION }}
+          NEON_STORAGE_KEY_ID: ${{ secrets.NEON_STORAGE_KEY_ID }}
+          NEON_STORAGE_SECRET: ${{ secrets.NEON_STORAGE_SECRET }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+        run: |
+          python3 - <<'PY'
+          import datetime, hashlib, hmac, json, os, sys, urllib.error, urllib.parse, urllib.request
+
+          endpoint = os.environ["NEON_STORAGE_ENDPOINT"].rstrip("/")
+          region = os.environ["NEON_STORAGE_REGION"]
+          key_id = os.environ["NEON_STORAGE_KEY_ID"]
+          secret = os.environ["NEON_STORAGE_SECRET"]
+          bucket = "versiones"
+          apk_name = os.environ["APK_NAME"]
+          build_number = int(os.environ["BUILD_NUMBER"])
+
+          def sign(method: str, url: str) -> dict:
+              parsed = urllib.parse.urlparse(url)
+              now = datetime.datetime.now(datetime.timezone.utc)
+              stamp = now.strftime("%Y%m%dT%H%M%SZ")
+              day = stamp[:8]
+              payload = "UNSIGNED-PAYLOAD"
+              headers = {
+                  "host": parsed.netloc,
+                  "x-amz-content-sha256": payload,
+                  "x-amz-date": stamp,
+              }
+              signed = ";".join(headers.keys())
+              canonical = "\n".join([
+                  method,
+                  parsed.path,
+                  "",
+                  *[f"{k}:{v}" for k, v in headers.items()],
+                  "",
+                  signed,
+                  payload,
+              ])
+              scope = f"{day}/{region}/s3/aws4_request"
+              to_sign = "\n".join([
+                  "AWS4-HMAC-SHA256",
+                  stamp,
+                  scope,
+                  hashlib.sha256(canonical.encode()).hexdigest(),
+              ])
+              k = f"AWS4{secret}".encode()
+              for part in (day, region, "s3", "aws4_request"):
+                  k = hmac.new(k, part.encode(), hashlib.sha256).digest()
+              sig = hmac.new(k, to_sign.encode(), hashlib.sha256).hexdigest()
+              headers["authorization"] = (
+                  f"AWS4-HMAC-SHA256 Credential={key_id}/{scope}, "
+                  f"SignedHeaders={signed}, Signature={sig}"
+              )
+              return headers
+
+          def request(method: str, key: str, data: bytes | None = None, content_type: str | None = None):
+              url = f"{endpoint}/{bucket}/{key}"
+              headers = sign(method, url)
+              if content_type:
+                  headers["content-type"] = content_type
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              return urllib.request.urlopen(req, timeout=300)
+
+          previous = None
+          try:
+              with request("GET", "ultima.json") as resp:
+                  previous = json.loads(resp.read().decode("utf-8"))
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+
+          if previous and build_number <= int(previous["code"]):
+              print(
+                  f"::error::Neon ya tiene publicada la {previous['name']}+{previous['code']}. "
+                  "Sube versionCode en pubspec.yaml.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          with open(f"release_assets/{apk_name}", "rb") as f:
+              apk_bytes = f.read()
+          with open("release_assets/ultima.json", "rb") as f:
+              manifest_bytes = f.read()
+
+          # El manifiesto va al final para que la app nunca vea una versión a medio subir.
+          with request("PUT", apk_name, apk_bytes, "application/vnd.android.package-archive"):
+              pass
+          with request("PUT", "ultima.json", manifest_bytes, "application/json"):
+              pass
+
+          prev_file = previous.get("fileName") if previous else None
+          if prev_file and prev_file != apk_name:
+              try:
+                  with request("DELETE", prev_file):
+                      pass
+              except urllib.error.HTTPError as e:
+                  if e.code != 404:
+                      raise
+
+          print(f"Published {apk_name} and ultima.json to Neon bucket '{bucket}'.")
+          PY
+
       - name: Create GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VERSION: ${{ steps.meta.outputs.version }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          AAB_NAME: ${{ steps.meta.outputs.aab_name }}
           CUSTOM_NOTES: ${{ inputs.release_notes }}
           IS_PRERELEASE: ${{ inputs.prerelease }}
           IS_DRAFT: ${{ inputs.draft }}
         run: |
-          ARGS=(
-            release create "${TAG}"
-            "release_assets/checkpoints-${TAG}-android.apk"
-            "release_assets/checkpoints-${TAG}-android.aab"
-            "release_assets/checkpoints-${TAG}-checksums.sha256"
+          set -euo pipefail
+          assets=(
+            "release_assets/${APK_NAME}"
+            "release_assets/${APK_NAME}.sha256"
             "release_assets/update.json"
-            --title "Checkpoints ${TAG}"
-            --target "${GITHUB_REF_NAME}"
+          )
+          if [[ "$BUILD_AAB" == "true" ]]; then
+            assets+=("release_assets/${AAB_NAME}")
+          fi
+
+          args=(
+            release create "${TAG}"
+            "${assets[@]}"
+            --title "${APP_TITLE} ${TAG}"
+            --target "${GITHUB_SHA}"
             --generate-notes
           )
-
           if [[ -n "${CUSTOM_NOTES}" ]]; then
-            NOTES_FILE="$(mktemp)"
-            printf "%s\n\n---\n" "${CUSTOM_NOTES}" > "${NOTES_FILE}"
-            ARGS+=(--notes-file "${NOTES_FILE}")
+            notes_file="$(mktemp)"
+            printf "%s\n\n---\n" "${CUSTOM_NOTES}" > "${notes_file}"
+            args+=(--notes-file "${notes_file}")
           fi
-
           if [[ "${IS_PRERELEASE}" == "true" ]]; then
-            ARGS+=(--prerelease)
+            args+=(--prerelease)
           fi
-
           if [[ "${IS_DRAFT}" == "true" ]]; then
-            ARGS+=(--draft)
+            args+=(--draft)
           fi
-
-          gh "${ARGS[@]}"
+          gh "${args[@]}"
